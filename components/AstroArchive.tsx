@@ -329,9 +329,9 @@ export default function AstroArchive() {
         {/* Animated stats */}
         <div ref={statsRef} className="astro-stats" style={{ marginTop: 48, display: "grid", gridTemplateColumns: "repeat(4,1fr)", width: "100%", maxWidth: 760, borderTop: `1px solid ${S.border}`, borderBottom: `1px solid ${S.border}` }}>
           {[
-            { n: 500,               unit: "",   label: "Logged moments"   },
+            { n: ASTRO_NEWS.length, unit: "",   label: "Milestones"       },
             { n: MILESTONES.length, unit: "",   label: "Major milestones" },
-            { n: 226,               unit: "yr", label: "Years covered"    },
+            { n: 225,               unit: "yr", label: "Years covered"    },
             { n: 8,                 unit: "",   label: "Topics tracked"   },
           ].map((s, i) => <CountStat key={i} n={s.n} unit={s.unit} label={s.label} visible={statVis} idx={i} />)}
         </div>
@@ -379,7 +379,7 @@ export default function AstroArchive() {
           <div className={`astro-sidebar-panel${mobileFilters ? " mobile-visible" : ""}`} style={panel}>
             <div style={{ display: "flex", alignItems: "center", gap: 9, background: S.surface2, border: `1px solid ${S.border}`, borderRadius: 10, padding: "10px 12px" }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke={S.dim} strokeWidth="2"/><path d="M21 21l-4-4" stroke={S.dim} strokeWidth="2" strokeLinecap="round"/></svg>
-              <input type="text" value={f.text} placeholder="Search 500 moments…"
+              <input type="text" value={f.text} placeholder={`Search ${ASTRO_NEWS.length} milestones…`}
                 onChange={e => upd("text", e.target.value)}
                 style={{ border: "none", background: "transparent", outline: "none", color: S.ink, fontSize: 13.5, width: "100%" }} />
             </div>
@@ -540,7 +540,7 @@ export default function AstroArchive() {
       {/* Archive footer */}
       <footer id="an-footer" style={{ maxWidth: 1480, margin: "0 auto", padding: "40px 22px 60px", borderTop: `1px solid ${S.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 14 }}>
         <p style={{ margin: 0, fontFamily: "monospace", fontSize: 12, color: S.dim }}>
-          500 moments spanning 1801–2026, curated from astronomical records.
+          Hand-picked milestones spanning 1801–2025.
         </p>
         <a href="/" style={{ fontFamily: "monospace", fontSize: 12, color: S.accent, textDecoration: "none", letterSpacing: ".06em" }}>
           ← Back to Orion Space Digest

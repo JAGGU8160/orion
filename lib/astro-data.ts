@@ -37,18 +37,7 @@ export const ASTRO_ERAS: AstroEra[] = [
   { id: "new",    label: "The New Cosmos",      from: 2010, to: 2026 },
 ];
 
-// ── Deterministic RNG (mulberry32, seed 20260611) ─────────────────
-function mulberry32(a: number): () => number {
-  return function (): number {
-    a = a | 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// ── 76 curated real milestones ────────────────────────────────────
+// ── Curated real milestones ────────────────────────────────────
 type CuratedRow = [number, string, string, string, AstroCategoryKey, string, boolean, boolean];
 const CURATED: CuratedRow[] = [
   [1801,"Jan 1","Ceres — the first asteroid — discovered","Giuseppe Piazzi spots a moving 'star' from Palermo on the first night of the new century. Lost in the Sun's glare, it is recovered after Carl Gauss invents a new orbit-fitting method to predict where to look.","planetary","Palermo Observatory",true,true],
@@ -105,7 +94,7 @@ const CURATED: CuratedRow[] = [
   [2006,"Aug 24","Pluto reclassified as a dwarf planet","The IAU's new definition of 'planet' leaves Pluto out, sparking a debate that still divides classrooms and dinner tables.","planetary","IAU, Prague",true,false],
   [2009,"Mar 7","Kepler launches to find Earth-like worlds","Staring at 150,000 stars for tiny dips in brightness, Kepler will discover thousands of exoplanets and reveal that planets are everywhere.","mission","NASA",true,true],
   [2012,"Aug 6","Curiosity's sky-crane landing on Mars","A one-tonne nuclear-powered rover is lowered onto Gale Crater by rocket crane, then finds evidence of an ancient habitable lake.","mission","NASA / JPL",true,true],
-  [2013,"Sep 12","Voyager 1 enters interstellar space","Thirty-six years after launch, Voyager 1 crosses the heliopause — the first human-made object to leave the Sun's bubble.","mission","NASA / JPL",true,false],
+  [2012,"Aug 25","Voyager 1 crosses into interstellar space","Thirty-five years after launch, Voyager 1 crosses the heliopause — the first human-made object to leave the Sun's bubble. NASA confirmed the crossing in September 2013.","mission","NASA / JPL",true,false],
   [2014,"Nov 12","Philae lands on a comet","Rosetta's washing-machine-sized lander touches down on comet 67P, the first soft landing on a comet's nucleus.","mission","ESA",true,true],
   [2015,"Jul 14","New Horizons flies past Pluto","After a 9-year, 5-billion-km journey, the probe reveals Pluto's heart-shaped plain, ice mountains and blue-hazed sky.","mission","NASA / JHU-APL",true,true],
   [2016,"Feb 11","LIGO detects gravitational waves","A ripple in spacetime from two merging black holes 1.3 billion light-years away confirms Einstein's last great prediction. (Nobel, 2017.)","gravity","LIGO Collaboration",true,true],
@@ -123,83 +112,18 @@ const CURATED: CuratedRow[] = [
   [2023,"Jul 1","Euclid launches to map dark energy","ESA's telescope begins a six-year survey of billions of galaxies to chart how dark matter and dark energy shaped the cosmos.","instrument","ESA",false,true],
   [2024,"Apr 8","Total solar eclipse crosses North America","The Moon's shadow sweeps from Mexico to Canada as tens of millions stand in the path of totality.","transient","North America",true,true],
   [2024,"Oct 14","Europa Clipper sets sail for Jupiter's icy moon","NASA launches its largest planetary spacecraft to study whether Europa's subsurface ocean could host life.","mission","NASA / JPL",true,true],
-  [2025,"Jul 3","Vera C. Rubin Observatory releases first images","With the largest digital camera ever built, Rubin begins a 10-year survey to film the entire southern sky every few nights.","instrument","Rubin Observatory, Chile",true,true],
-  [2025,"Mar 11","SPHEREx begins an all-sky infrared survey","NASA's new telescope will map the colour of the entire sky in 102 infrared bands, probing the universe's earliest moments.","instrument","NASA / JPL",false,false],
-  [2026,"Mar","Hera arrives to inspect the DART impact site","ESA's Hera spacecraft reaches the Didymos asteroid pair to survey the crater left by DART and refine planetary defence.","mission","ESA",false,false],
-  [2026,"May","JWST pins down an early-universe record galaxy","Spectroscopy confirms one of the most distant galaxies yet seen, its light leaving when the cosmos was under 300 million years old.","cosmology","JWST (STScI)",true,true],
+  [2025,"Jun 23","Vera C. Rubin Observatory releases first images","With the largest digital camera ever built, Rubin begins a 10-year survey to film the entire southern sky every few nights.","instrument","Rubin Observatory, Chile",true,true],
+  [2025,"Mar 11","SPHEREx launches to map the whole sky in infrared","NASA's new telescope will map the colour of the entire sky in 102 infrared bands, probing the universe's earliest moments.","instrument","NASA / JPL",false,false],
 ];
 
-// ── Padding templates (same logic as astro-data.js) ───────────────
+// Only hand-verified milestones are published. (An earlier version padded this list to 500
+// entries with randomly generated placeholder events; those were fabricated and were removed.)
 function buildArchive(): AstroEntry[] {
   const records: AstroEntry[] = CURATED.map((r, i) => ({
     id: "m" + i,
     year: r[0], date: r[1], title: r[2], summary: r[3],
     category: r[4], source: r[5], milestone: r[6], img: r[7], seq: 0,
   }));
-
-  const rnd = mulberry32(20260611);
-  const pick = <T,>(arr: T[]): T => arr[Math.floor(rnd() * arr.length)];
-
-  const constellations = ["Orion","Cygnus","Lyra","Andromeda","Centaurus","Sagittarius","Cassiopeia","Perseus","Aquila","Hydra","Carina","Vela","Eridanus","Ophiuchus","Cetus","Draco"];
-  const obsEarly = ["Greenwich Observatory","Harvard College Observatory","Yerkes Observatory","Lick Observatory","Pulkovo Observatory","Cape Observatory","Paris Observatory","Bonn Observatory"];
-  const obsMid   = ["Palomar Observatory","Mount Wilson Observatory","Cerro Tololo","Kitt Peak","Jodrell Bank","Parkes Observatory","Arecibo Observatory","Lick Observatory"];
-  const obsNew   = ["ESO Very Large Telescope","Keck Observatory","Gemini Observatory","ALMA","Subaru Telescope","Pan-STARRS","Zwicky Transient Facility","Gran Telescopio Canarias","Rubin Observatory"];
-  const craft    = ["Mariner","Pioneer","Venera","Luna","Ranger","Surveyor","Helios","Galileo orbiter","Cassini","Mars Express","New Horizons","Juno","TESS","Gaia"];
-  const detectors= ["LIGO Hanford","LIGO Livingston","Virgo","KAGRA"];
-  const months   = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-
-  const obsFor = (year: number) =>
-    year < 1920 ? pick(obsEarly) : year < 1980 ? pick(obsMid) : pick(obsNew);
-
-  function template(year: number): { category: AstroCategoryKey; source: string; title: string; summary: string } {
-    const T: (() => { category: AstroCategoryKey; source: string; title: string; summary: string })[] = [];
-    T.push(() => ({ category: "transient", source: obsFor(year),
-      title: `Comet C/${year} ${String.fromCharCode(65 + Math.floor(rnd() * 6))}${1 + Math.floor(rnd() * 4)} recovered near perihelion`,
-      summary: `Astronomers recover the periodic comet on its return to the inner Solar System and refine its orbital elements from a fresh series of plates.` }));
-    T.push(() => ({ category: "stellar", source: obsFor(year),
-      title: `Variable star catalogued in ${pick(constellations)}`,
-      summary: `A new long-period variable is logged during routine sky patrol, its light curve added to the growing photometric record.` }));
-    T.push(() => ({ category: "cosmology", source: obsFor(year),
-      title: `Faint spiral nebula resolved in ${pick(constellations)}`,
-      summary: `Deeper exposures resolve structure in a previously catalogued nebula, adding to the census of the extragalactic sky.` }));
-    T.push(() => ({ category: "planetary", source: obsFor(year),
-      title: `Opposition of Mars observed and mapped`,
-      summary: `A favourable opposition lets observers chart seasonal changes across the Martian surface and time the rotation of cloud features.` }));
-    if (year >= 1957) T.push(() => ({ category: "mission", source: "NASA / JPL",
-      title: `${pick(craft)} probe completes a deep-space telemetry pass`,
-      summary: `Mission controllers receive a fresh batch of telemetry and execute a routine trajectory correction manoeuvre.` }));
-    if (year >= 1995) T.push(() => ({ category: "exoplanet", source: obsFor(year),
-      title: `Transit candidate confirmed around a nearby dwarf star`,
-      summary: `Follow-up photometry and radial-velocity work confirm a planetary companion, adding to the catalogue of known exoplanets.` }));
-    if (year >= 1962) T.push(() => ({ category: "gravity", source: obsFor(year),
-      title: `X-ray binary flagged as a black-hole candidate`,
-      summary: `Variability and mass estimates mark the compact object as a likely stellar-mass black hole pending further monitoring.` }));
-    if (year >= 2015) T.push(() => ({ category: "gravity", source: pick(detectors),
-      title: `Gravitational-wave candidate logged by ${pick(detectors)}`,
-      summary: `A transient signal consistent with a compact-object merger enters the alert stream for rapid electromagnetic follow-up.` }));
-    if (year >= 1948) T.push(() => ({ category: "instrument", source: obsFor(year),
-      title: `New spectrograph commissioned at ${obsFor(year)}`,
-      summary: `An upgraded instrument sees first light, extending the facility's reach to fainter and more distant targets.` }));
-    return pick(T)();
-  }
-
-  let id = records.length;
-  while (records.length < 500) {
-    const u = rnd();
-    const year = Math.floor(1801 + Math.pow(u, 0.55) * (2026 - 1801));
-    const t = template(year);
-    records.push({
-      id: "g" + (id++),
-      year,
-      date: pick(months) + " " + (1 + Math.floor(rnd() * 27)),
-      title: t.title, summary: t.summary,
-      category: t.category, source: t.source,
-      milestone: false,
-      img: rnd() < 0.18,
-      seq: 0,
-    });
-  }
-
   records.sort((a, b) => a.year - b.year || (a.milestone === b.milestone ? 0 : a.milestone ? -1 : 1));
   records.forEach((r, i) => { r.seq = i; });
   return records;
