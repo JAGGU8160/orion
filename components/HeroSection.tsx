@@ -147,6 +147,7 @@ export default function HeroSection({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
+ referrerPolicy="no-referrer"
                   src={apod.imageUrl}
                   alt={apod.title}
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-[1.4s] ease-out group-hover:scale-[1.03]"

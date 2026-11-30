@@ -110,6 +110,7 @@ export default function ArticlePanel() {
                 <div className="relative aspect-video -mx-6 mb-6 overflow-hidden bg-bg-deep">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
+ referrerPolicy="no-referrer"
                     src={article.imageUrl}
                     alt=""
                     className="absolute inset-0 w-full h-full object-cover"

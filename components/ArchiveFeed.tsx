@@ -270,6 +270,7 @@ function ArchiveCard({ article, delay }: { article: Article; delay: number }) {
           {!imgError && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
+ referrerPolicy="no-referrer"
               src={article.imageUrl}
               alt=""
               loading="lazy"

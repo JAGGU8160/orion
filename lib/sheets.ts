@@ -1,5 +1,5 @@
 import type { Article, Category, DigestBuckets } from "./types";
-import { fetchLive } from "./live";
+import { fetchLive, fetchLiveApod } from "./live";
 import {
   computeMoonPhase,
   computeObservationQuality,
@@ -141,7 +141,7 @@ export async function fetchDigest(): Promise<DigestBuckets> {
   const localSky = deduped.filter(
     (a) => a.category === "LocalSky" || a.type === "local_sky"
   );
-  let apod: Article | null = deduped.find((a) => a.category === "APOD" || a.type === "apod") || null;
+  let apod: Article | null = (await fetchLiveApod()) || deduped.find((a) => a.category === "APOD" || a.type === "apod") || null;
 
   // If sheet has no APOD, fetch directly from NASA API as fallback
   if (!apod) {
