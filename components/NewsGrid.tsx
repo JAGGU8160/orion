@@ -151,6 +151,7 @@ export default function NewsGrid({ articles }: { articles: Article[] }) {
                     <div className="relative aspect-video -m-5 mb-4 overflow-hidden rounded-t-2xl bg-bg-deep">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
+ referrerPolicy="no-referrer"
                         src={a.imageUrl}
                         alt=""
                         loading="lazy"

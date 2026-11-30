@@ -274,6 +274,7 @@ function FeaturedCard({
           {!imgError && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
+ referrerPolicy="no-referrer"
               src={article.imageUrl!}
               alt=""
               loading="lazy"
@@ -361,6 +362,7 @@ function MediumCard({
           {!imgError && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
+ referrerPolicy="no-referrer"
               src={article.imageUrl!}
               alt=""
               loading="lazy"
@@ -445,6 +447,7 @@ function StandardCard({
           {!imgError && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
+ referrerPolicy="no-referrer"
               src={article.imageUrl}
               alt=""
               loading="lazy"

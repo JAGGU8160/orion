@@ -5,6 +5,13 @@ import type { Article, Category } from "./types";
 
 const FUNDING_SKIP = /funding|raises|raised|valuation|investor|\bipo\b|acquisition|acquires|merger/i;
 
+// Some publishers block hotlinking (403). Route those through a public image proxy.
+const HOTLINK_BLOCKED = /^https?:\/\/(www\.)?(nasaspaceflight\.com|spaceflightnow\.com|[^/]*arstechnica\.net)\//i;
+function proxyImage(url: string): string {
+  if (!url || !HOTLINK_BLOCKED.test(url)) return url;
+  return `https://images.weserv.nl/?url=${encodeURIComponent(url.replace(/^https?:\/\//i, ""))}&w=1000`;
+}
+
 function mk(p: Partial<Article> & { title: string; category: Category }): Article {
   const now = new Date().toISOString();
   return {
@@ -40,7 +47,7 @@ async function liveNews(): Promise<Article[]> {
           source: r.news_site || "Spaceflight News",
           aiSummary: summary.length > 300 ? summary.slice(0, 297) + "..." : summary,
           url: r.url,
-          imageUrl: r.image_url || "",
+          imageUrl: proxyImage(r.image_url || ""),
           timestamp: r.published_at,
           publishedAt: r.published_at,
         });
@@ -113,4 +120,43 @@ async function liveIss(): Promise<Article | null> {
 export async function fetchLive(): Promise<Article[]> {
   const [news, ast, iss] = await Promise.all([liveNews(), liveAsteroids(), liveIss()]);
   return [...news, ...ast, ...(iss ? [iss] : [])];
+}
+
+// Today's APOD via Spaceflight News (NASA's APOD API currently returns a logo/500 at times).
+export async function fetchLiveApod(): Promise<Article | null> {
+  try {
+    const res = await fetch("https://api.spaceflightnewsapi.net/v4/articles?search=APOD&limit=10", {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return null;
+    const d = await res.json();
+    const r = (d.results || []).find(
+      (x: any) => /^APOD:/i.test(x.title) && x.image_url && !/logo/i.test(x.image_url)
+    );
+    if (!r) return null;
+    const m = r.title.match(/^APOD:\s*(\d{4}\s+\w+\s+\d{1,2})\s*[–-]\s*(.+)$/i);
+    const title = m ? m[2] : r.title.replace(/^APOD:\s*/i, "");
+    let summary = `NASA's Astronomy Picture of the Day${m ? " for " + m[1] : ""}.`;
+    try {
+      const k = process.env.NASA_API_KEY || "DEMO_KEY";
+      const a = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${k}`, { next: { revalidate: 3600 } });
+      if (a.ok) {
+        const j = await a.json();
+        if (j?.explanation && j.title && title.toLowerCase().includes(String(j.title).toLowerCase().slice(0, 12)))
+          summary = String(j.explanation).slice(0, 400);
+      }
+    } catch {}
+    return mk({
+      title: "NASA Picture of the Day: " + title,
+      category: "APOD",
+      type: "apod",
+      source: "NASA APOD",
+      aiSummary: summary,
+      url: r.image_url,
+      imageUrl: r.image_url,
+      publishedAt: r.published_at,
+    });
+  } catch {
+    return null;
+  }
 }
