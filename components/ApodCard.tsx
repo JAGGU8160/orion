@@ -29,6 +29,7 @@ export default function ApodCard({ apod }: { apod: Article | null }) {
               {apod.imageUrl && !imgError ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
+ referrerPolicy="no-referrer"
                   src={apod.imageUrl}
                   alt={cleanTitle}
                   onError={() => setImgError(true)}

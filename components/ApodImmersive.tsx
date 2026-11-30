@@ -38,6 +38,7 @@ export default function ApodImmersive({ apod }: { apod: Article | null }) {
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
+ referrerPolicy="no-referrer"
                   src={apod.imageUrl}
                   alt={cleanTitle}
                   onError={() => setImgError(true)}

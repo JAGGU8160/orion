@@ -88,6 +88,7 @@ function FeaturedCard({ story }: { story: Article }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {!imgError && (
               <img
+ referrerPolicy="no-referrer"
                 src={story.imageUrl}
                 alt=""
                 onError={() => setImgError(true)}
@@ -231,6 +232,7 @@ function SupportCard({
           {!imgError && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
+ referrerPolicy="no-referrer"
               src={story.imageUrl}
               alt=""
               onError={() => setImgError(true)}
