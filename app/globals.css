@@ -19,7 +19,7 @@
   /* Type */
   --ink: 226 232 240;
   --ink-muted: 148 163 184;
-  --ink-dim: 100 116 139;
+  --ink-dim: 128 144 168; /* WCAG AA: >= 4.5:1 on all dark surfaces */
 
   /* Brand accents */
   --neon-cyan: 34 211 238;
@@ -77,21 +77,21 @@
   /* Type */
   --ink: 15 23 42;         /* #0F172A slate-900 */
   --ink-muted: 71 85 105;  /* #475569 slate-600 */
-  --ink-dim: 148 163 184;  /* #94A3B8 slate-400 */
+  --ink-dim: 92 106 130; /* WCAG AA: >= 4.5:1 on page, stripe and card */
 
   /* Brand accents */
-  --neon-cyan: 37 99 235;    /* #2563EB primary blue */
+  --neon-cyan: 29 78 216; /* blue-700: AA (>= 6:1) on light surfaces, incl. tinted chips */
   --neon-violet: 124 58 237; /* #7C3AED astronomy purple */
-  --neon-pink: 219 39 119;   /* #DB2777 */
-  --neon-amber: 234 88 12;   /* #EA580C orange */
+  --neon-pink: 190 24 93; /* pink-700, AA on light */
+  --neon-amber: 194 65 12; /* orange-700, AA on light */
 
   /* Category tokens — saturated for light backgrounds */
   --cat-launch: 37 99 235;      /* blue-600 */
   --cat-discoveries: 124 58 237; /* violet-600 */
-  --cat-asteroid: 234 88 12;     /* orange-600 */
+  --cat-asteroid: 194 65 12; /* orange-700, AA on light */
   --cat-sky: 79 70 229;          /* indigo-600 */
-  --cat-apod: 8 145 178;         /* cyan-700 */
-  --cat-iss: 13 148 136;         /* teal-600 */
+  --cat-apod: 14 116 144; /* cyan-700, AA on light */
+  --cat-iss: 15 118 110; /* teal-700, AA on light */
 
   /* Page background — minimal, almost imperceptible */
   --starfield-alpha: 0;
@@ -177,7 +177,7 @@ body {
   }
   .section-title {
     @apply text-[11px] font-mono uppercase tracking-[0.25em];
-    color: rgb(var(--neon-cyan) / 0.9);
+    color: rgb(var(--neon-cyan));
   }
   .nav-item {
     @apply relative flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium;

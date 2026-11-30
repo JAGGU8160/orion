@@ -8,11 +8,10 @@ import SearchBar from "./SearchBar";
 import ThemeToggle from "./ThemeToggle";
 
 const PAGE_LINKS = [
-  { href: "/",            label: "Home"     },
-  { href: "/timeline",    label: "Timeline" },
-  { href: "/blog",        label: "Blog"     },
-  { href: "/astro-music", label: "Music"    },
-  { href: "/about",       label: "About"    },
+  { href: "/",         label: "Home"      },
+  { href: "/timeline", label: "Timeline"  },
+  { href: "/blog",     label: "Sky Guide" },
+  { href: "/about",    label: "About"     },
 ];
 
 export default function Navbar() {

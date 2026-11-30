@@ -192,9 +192,11 @@ export async function fetchDigest(): Promise<DigestBuckets> {
 
   // Insights
   const moon = computeMoonPhase();
-  const hasLocalSky = localSky.length > 0;
+  // Only trust the Sky Tonight note if it is recent; otherwise do not show stale "tonight" data
+  const skyTs = Date.parse(localSky[0]?.timestamp || "") || 0;
+  const featuredLocalSky = Date.now() - skyTs < 20 * 3_600_000 ? localSky[0] : undefined;
+  const hasLocalSky = !!featuredLocalSky;
   const observationQuality = computeObservationQuality(moon, hasLocalSky);
-  const featuredLocalSky = localSky[0];
   const visiblePlanets = featuredLocalSky
     ? extractVisiblePlanets(featuredLocalSky.aiSummary + " " + featuredLocalSky.localNote)
     : [];

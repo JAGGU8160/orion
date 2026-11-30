@@ -1,47 +1,38 @@
 import type { Article, Category } from "./types";
+import { moonAgeDays, moonElongation, moonIllumination } from "./astro-math";
 
 // ── MOON PHASE ──────────────────────────────────────────────
-// Computed from synodic month and a known new-moon reference.
-const SYNODIC_MONTH = 29.530588853;
-const KNOWN_NEW_MOON_JD = 2451550.1; // 2000-01-06 18:14 UTC
-
-function julianDay(d: Date): number {
-  return d.getTime() / 86_400_000 + 2440587.5;
-}
+// Computed from the Moon's true elongation from the Sun (lib/astro-math.ts), not from a mean
+// synodic month, which drifts by up to about half a day.
 
 export type MoonPhase = {
   name: string;
   emoji: string;
-  age: number; // days since new moon (0–29.53)
+  age: number; // days since the last true new moon (0–29.8)
   illumination: number; // 0–100
   waxing: boolean;
 };
 
+const PHASE_NAMES: { name: string; emoji: string }[] = [
+  { name: "New Moon", emoji: "🌑" },
+  { name: "Waxing Crescent", emoji: "🌒" },
+  { name: "First Quarter", emoji: "🌓" },
+  { name: "Waxing Gibbous", emoji: "🌔" },
+  { name: "Full Moon", emoji: "🌕" },
+  { name: "Waning Gibbous", emoji: "🌖" },
+  { name: "Last Quarter", emoji: "🌗" },
+  { name: "Waning Crescent", emoji: "🌘" }
+];
+
 export function computeMoonPhase(d: Date = new Date()): MoonPhase {
-  let age = (julianDay(d) - KNOWN_NEW_MOON_JD) % SYNODIC_MONTH;
-  if (age < 0) age += SYNODIC_MONTH;
-
-  const phases: { name: string; emoji: string; min: number; max: number }[] = [
-    { name: "New Moon", emoji: "🌑", min: 0, max: 1.84 },
-    { name: "Waxing Crescent", emoji: "🌒", min: 1.84, max: 5.53 },
-    { name: "First Quarter", emoji: "🌓", min: 5.53, max: 9.22 },
-    { name: "Waxing Gibbous", emoji: "🌔", min: 9.22, max: 12.91 },
-    { name: "Full Moon", emoji: "🌕", min: 12.91, max: 16.61 },
-    { name: "Waning Gibbous", emoji: "🌖", min: 16.61, max: 20.3 },
-    { name: "Last Quarter", emoji: "🌗", min: 20.3, max: 23.99 },
-    { name: "Waning Crescent", emoji: "🌘", min: 23.99, max: 27.69 }
-  ];
-  const phase =
-    phases.find((p) => age >= p.min && age < p.max) ||
-    phases[phases.length - 1];
-  const illum = (1 - Math.cos((2 * Math.PI * age) / SYNODIC_MONTH)) * 50;
-
+  const elong = moonElongation(d);
+  const phase = PHASE_NAMES[Math.floor(((elong + 22.5) % 360) / 45)];
   return {
     name: phase.name,
     emoji: phase.emoji,
-    age: Math.round(age * 10) / 10,
-    illumination: Math.round(illum),
-    waxing: age < SYNODIC_MONTH / 2
+    age: Math.round(moonAgeDays(d) * 10) / 10,
+    illumination: Math.round(moonIllumination(d)),
+    waxing: elong < 180
   };
 }
 
