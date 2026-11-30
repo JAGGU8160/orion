@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import type { Article } from "@/lib/types";
 import { relativeTime } from "@/lib/insights";
-import { categoryColor, categoryIcon, categoryLabel } from "@/lib/categories";
+import { categoryColor, categoryIcon, categoryLabel, type CatKey } from "@/lib/categories";
 
 function openArticle(article: Article) {
   window.dispatchEvent(new CustomEvent("orion:article-open", { detail: article }));
@@ -53,9 +53,9 @@ function FeaturedCard({ story }: { story: Article }) {
   const onImgLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     if (e.currentTarget.naturalWidth === 0) setImgError(true);
   };
-  const tint = categoryColor(story.category);
-  const icon = categoryIcon(story.category);
-  const label = categoryLabel(story.category);
+  const tint = categoryColor(story.topic ?? story.category);
+  const icon = categoryIcon(story.topic ?? story.category);
+  const label = categoryLabel(story.topic ?? story.category);
 
   return (
     <motion.div
@@ -128,7 +128,7 @@ function FeaturedCard({ story }: { story: Article }) {
                 style={{
                   color: tint,
                   borderColor: tint,
-                  background: categoryColor(story.category, 0.08)
+                  background: categoryColor(story.topic ?? story.category, 0.08)
                 }}
               >
                 <span aria-hidden>{icon}</span>
@@ -202,9 +202,9 @@ function SupportCard({
   const onImgLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     if (e.currentTarget.naturalWidth === 0) setImgError(true);
   };
-  const tint = categoryColor(story.category);
-  const icon = categoryIcon(story.category);
-  const label = categoryLabel(story.category);
+  const tint = categoryColor(story.topic ?? story.category);
+  const icon = categoryIcon(story.topic ?? story.category);
+  const label = categoryLabel(story.topic ?? story.category);
 
   return (
     <motion.div
@@ -271,7 +271,7 @@ function SupportCard({
             style={{
               color: tint,
               borderColor: tint,
-              background: categoryColor(story.category, 0.08)
+              background: categoryColor(story.topic ?? story.category, 0.08)
             }}
           >
             <span aria-hidden>{icon}</span>

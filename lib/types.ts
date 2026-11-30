@@ -4,10 +4,10 @@ import type {
   TrendingTopic,
   AsteroidInsight
 } from "./insights";
+import type { Topic } from "./editorial";
 
 export type Category =
   | "LocalSky"
-  | "Launch"
   | "Asteroid"
   | "APOD"
   | "ISS"
@@ -28,6 +28,12 @@ export interface Article {
   publishedAt: string;
   date?: string;
   excitementScore?: number;
+  /** Editorial topic assigned by lib/editorial.ts */
+  topic?: Topic;
+  /** 0-100 editorial score (relevance, significance, rarity, visual, timeliness, reliability) */
+  editorialScore?: number;
+  /** Whether the story is about something upcoming or already happened */
+  timing?: "upcoming" | "past";
   readingTime?: number;
 }
 
@@ -37,7 +43,6 @@ export interface DigestBuckets {
   apod: Article | null;
   asteroids: Article[];
   iss: Article | null;
-  launches: Article[];
   generalNews: Article[];
   topStories: Article[];
   lastUpdated: string;

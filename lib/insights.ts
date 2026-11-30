@@ -110,9 +110,12 @@ export function readingTime(text: string): number {
 
 // ── EXCITEMENT SCORE PER STORY ───────────────────────────────
 export function storyExcitement(a: Article): number {
+  // Editorial score (0-100, lib/editorial.ts) is authoritative when present.
+  if (typeof a.editorialScore === "number") {
+    return Math.min(10, Math.max(1, Math.round(a.editorialScore) / 10));
+  }
   let s = 5;
-  if (a.category === "Launch") s += 2;
-  else if (a.category === "Asteroid") s += 1.5;
+  if (a.category === "Asteroid") s += 1.5;
   else if (a.category === "APOD") s += 1;
   else if (a.category === "ISS") s += 0.8;
   else if (a.category === "LocalSky") s += 0.6;
@@ -129,7 +132,6 @@ export function storyExcitement(a: Article): number {
   // Hot keywords boost
   const lower = (a.title + " " + a.aiSummary).toLowerCase();
   if (/exclusive|breakthrough|historic|first|discovery/.test(lower)) s += 0.5;
-  if (/explosion|failure|crash|disaster/.test(lower)) s += 0.7;
 
   return Math.min(10, Math.max(1, Math.round(s * 10) / 10));
 }
@@ -143,7 +145,6 @@ export type SpacePulse = {
 };
 
 const CONTRIB_MAP: Partial<Record<Category, { icon: string; label: string; weight: number }>> = {
-  Launch: { icon: "🚀", label: "Active launches", weight: 1.2 },
   Asteroid: { icon: "☄️", label: "Asteroid flybys", weight: 0.9 },
   APOD: { icon: "🔭", label: "New APOD released", weight: 0.7 },
   ISS: { icon: "🛰️", label: "ISS updates", weight: 0.6 },

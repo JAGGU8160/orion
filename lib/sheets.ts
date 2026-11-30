@@ -1,5 +1,6 @@
 import type { Article, Category, DigestBuckets } from "./types";
 import { fetchLive, fetchLiveApod } from "./live";
+import { curate, MIN_TOP_STORY_SCORE } from "./editorial";
 import {
   computeMoonPhase,
   computeObservationQuality,
@@ -17,7 +18,6 @@ const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx
 
 const VALID_CATEGORIES: Category[] = [
   "LocalSky",
-  "Launch",
   "Asteroid",
   "APOD",
   "ISS",
@@ -81,19 +81,20 @@ export async function fetchDigest(): Promise<DigestBuckets> {
         publishedAt: cell(r, 11)
       })
     )
-    .filter((a) => a.aiSummary || a.title);
+    .filter((a) => a.aiSummary || a.title)
+    .map((a) => {
+      // Normalise RFC-822 / free-form dates from the sheet to ISO so they sort and display consistently
+      const t = Date.parse(a.timestamp);
+      const p = Date.parse(a.publishedAt);
+      return {
+        ...a,
+        timestamp: t ? new Date(t).toISOString() : a.timestamp,
+        publishedAt: p ? new Date(p).toISOString() : t ? new Date(t).toISOString() : a.publishedAt,
+      };
+    });
 
-  // Drop articles older than 30 days and funding/industry noise
+  // Articles older than 30 days are dropped; everything else must pass the editorial gate.
   const THIRTY_DAYS_AGO = Date.now() - 30 * 24 * 60 * 60 * 1000;
-  const FUNDING_NOISE_KW = [
-    'funding', 'raises', 'raised', 'valuation', 'investor', 'ipo',
-    'acquisition', 'acquires', 'merger', 'ceo appointed', 'executive',
-    'contract awarded', 'satellite internet', 'broadband',
-  ];
-  function isFundingNoise(title: string) {
-    const t = title.toLowerCase();
-    return FUNDING_NOISE_KW.some(kw => t.includes(kw));
-  }
 
   // Supplement the sheet with live data so the page stays fresh even if the pipeline stalls
   const live = await fetchLive();
@@ -110,21 +111,18 @@ export async function fetchDigest(): Promise<DigestBuckets> {
   );
   const merged = [...liveItems, ...base];
 
-  const fresh = merged.filter(a => {
+  const fresh = merged.filter((a) => {
     const ts = Date.parse(a.timestamp) || 0;
-    return ts >= THIRTY_DAYS_AGO && !isFundingNoise(a.title);
+    return ts >= THIRTY_DAYS_AGO;
   });
 
-  // Deduplicate
-  const seen = new Set<string>();
-  const deduped: Article[] = [];
-  for (const a of fresh) {
-    const key = (a.url || a.title || a.aiSummary).slice(0, 200);
-    if (key && !seen.has(key)) {
-      seen.add(key);
-      deduped.push(a);
-    }
-  }
+  // Non-feed data used by widgets (taken before the gate, which excludes ISS operations news)
+  const iss = fresh.find((a) => a.category === "ISS" || a.type === "iss_crew") || null;
+  const localSkyRaw = fresh.filter((a) => a.category === "LocalSky" || a.type === "local_sky");
+
+  // EDITORIAL GATE: exclude (launch / industry / business / off-topic / clickbait),
+  // verify dates, score 0-100, remove duplicate stories. Excluded items never get past here.
+  const deduped: Article[] = curate(fresh);
 
   // Annotate
   for (const a of deduped) {
@@ -132,15 +130,7 @@ export async function fetchDigest(): Promise<DigestBuckets> {
     a.readingTime = readingTime(a.aiSummary);
   }
 
-  deduped.sort((a, b) => {
-    const ta = Date.parse(a.timestamp) || 0;
-    const tb = Date.parse(b.timestamp) || 0;
-    return tb - ta;
-  });
-
-  const localSky = deduped.filter(
-    (a) => a.category === "LocalSky" || a.type === "local_sky"
-  );
+  const localSky = localSkyRaw;
   let apod: Article | null = (await fetchLiveApod()) || deduped.find((a) => a.category === "APOD" || a.type === "apod") || null;
 
   // If sheet has no APOD, fetch directly from NASA API as fallback
@@ -177,20 +167,28 @@ export async function fetchDigest(): Promise<DigestBuckets> {
   const asteroids = deduped.filter(
     (a) => a.category === "Asteroid" || a.type === "asteroid"
   );
-  const iss = deduped.find((a) => a.category === "ISS" || a.type === "iss_crew") || null;
-  const launches = deduped.filter((a) => a.category === "Launch");
   const generalNews = deduped.filter((a) => a.category === "General");
 
-  // Top 5 — most exciting non-APOD stories from last 14 days with a URL or image
+  // Top Stories: up to 5 of the best-scoring recent stories. Never padded with weak stories:
+  // if only two qualify, only two are shown.
   const FOURTEEN_DAYS_AGO = Date.now() - 14 * 24 * 60 * 60 * 1000;
-  const topStoryCandidates = deduped.filter((a) => {
-    const ts = Date.parse(a.timestamp) || 0;
-    return a.category !== "APOD" && (a.url || a.imageUrl) && a.title && ts >= FOURTEEN_DAYS_AGO;
-  });
-  topStoryCandidates.sort(
-    (a, b) => (b.excitementScore || 0) - (a.excitementScore || 0)
-  );
+  const topStoryCandidates = deduped
+    .filter((a) => {
+      const ts = Date.parse(a.publishedAt) || Date.parse(a.timestamp) || 0;
+      return (
+        a.category !== "APOD" &&
+        a.category !== "Asteroid" &&
+        (a.url || a.imageUrl) &&
+        a.title &&
+        (a.editorialScore || 0) >= MIN_TOP_STORY_SCORE &&
+        ts >= FOURTEEN_DAYS_AGO
+      );
+    })
+    .sort((a, b) => (b.editorialScore || 0) - (a.editorialScore || 0));
   const topStories = topStoryCandidates.slice(0, 5);
+  // The featured (first) story should have an image if any top story does
+  const imgIdx = topStories.findIndex((a) => a.imageUrl);
+  if (imgIdx > 0) topStories.unshift(...topStories.splice(imgIdx, 1));
 
   // Insights
   const moon = computeMoonPhase();
@@ -208,7 +206,10 @@ export async function fetchDigest(): Promise<DigestBuckets> {
   const trending = trendingTopics(deduped, 5);
   const asteroidInsights = asteroids.map(parseAsteroid);
 
-  const lastUpdated = deduped[0]?.timestamp || new Date().toISOString();
+  const lastUpdated =
+    deduped.find((a) => a.category !== "Asteroid")?.publishedAt ||
+    deduped[0]?.timestamp ||
+    new Date().toISOString();
 
   return {
     all: deduped,
@@ -216,7 +217,6 @@ export async function fetchDigest(): Promise<DigestBuckets> {
     apod,
     asteroids,
     iss,
-    launches,
     generalNews,
     topStories,
     lastUpdated,

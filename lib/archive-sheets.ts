@@ -6,7 +6,7 @@ const SHEET_ID = "1qwWGdWZefnEYRPtPYcfC3X6glageOwwXnF2LH42r1x8";
 const ARCHIVE_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=1043900561&headers=1&tq=select%20*%20limit%202000`;
 
 const VALID_CATEGORIES: Category[] = [
-  "LocalSky", "Launch", "Asteroid", "APOD", "ISS", "General"
+  "LocalSky", "Asteroid", "APOD", "ISS", "General"
 ];
 
 interface GvizCell { v: string | number | null }

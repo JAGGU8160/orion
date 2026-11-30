@@ -2,10 +2,11 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
-import type { Article, Category } from "@/lib/types";
+import type { Article } from "@/lib/types";
+import type { Topic } from "@/lib/editorial";
 import Highlight from "./Highlight";
 import { relativeTime } from "@/lib/insights";
-import { categoryColor, categoryIcon, categoryLabel } from "@/lib/categories";
+import { categoryColor, categoryIcon, categoryLabel, type CatKey } from "@/lib/categories";
 
 function openArticle(article: Article) {
   window.dispatchEvent(new CustomEvent("orion:article-open", { detail: article }));
@@ -15,20 +16,19 @@ function googleSearchHref(title: string, source: string) {
   return `https://www.google.com/search?q=${encodeURIComponent(title + " " + source)}`;
 }
 
-const FILTERS: { key: "All" | Category; label: string; icon: string }[] = [
+const FILTERS: { key: "All" | Topic; label: string; icon: string }[] = [
   { key: "All", label: "All", icon: "✦" },
-  { key: "Launch", label: "Launches", icon: "🚀" },
-  { key: "APOD", label: "APOD", icon: "📸" },
-  { key: "Asteroid", label: "Asteroids", icon: "☄️" },
-  { key: "ISS", label: "Missions", icon: "🛰" },
-  { key: "LocalSky", label: "Sky Tonight", icon: "🌙" },
-  { key: "General", label: "Discoveries", icon: "🌌" }
+  { key: "Celestial Events", label: "Celestial Events", icon: "🌙" },
+  { key: "Discoveries", label: "Discoveries", icon: "🌌" },
+  { key: "Telescopes & Images", label: "Telescopes & Images", icon: "🔭" },
+  { key: "Solar System", label: "Solar System", icon: "🪐" },
+  { key: "Observing", label: "Observing", icon: "👁" }
 ];
 
 const STANDARD_PAGE = 6;
 
 export default function LatestNews({ articles }: { articles: Article[] }) {
-  const [active, setActive] = useState<"All" | Category>("All");
+  const [active, setActive] = useState<"All" | Topic>("All");
   const [query, setQuery] = useState("");
   const [extraPages, setExtraPages] = useState(1);
 
@@ -46,10 +46,7 @@ export default function LatestNews({ articles }: { articles: Article[] }) {
       const c = ev.detail;
       setExtraPages(1);
       if (!c) setActive("All");
-      else if (
-        c === "Launch" || c === "APOD" || c === "Asteroid" ||
-        c === "ISS" || c === "LocalSky" || c === "General"
-      ) setActive(c as Category);
+      else if (FILTERS.some((f) => f.key === c)) setActive(c as Topic);
     };
     window.addEventListener("orion:search", onSearch);
     window.addEventListener("orion:category", onCategory);
@@ -60,13 +57,13 @@ export default function LatestNews({ articles }: { articles: Article[] }) {
   }, []);
 
   const available = useMemo(() => {
-    const set = new Set<string>(articles.map((a) => a.category));
+    const set = new Set<string>(articles.map((a) => a.topic || ""));
     return FILTERS.filter((f) => f.key === "All" || set.has(f.key));
   }, [articles]);
 
   const filtered = useMemo(() => {
     let result = articles;
-    if (active !== "All") result = result.filter((a) => a.category === active);
+    if (active !== "All") result = result.filter((a) => a.topic === active);
     const q = query.trim().toLowerCase();
     if (q) {
       result = result.filter((a) =>
@@ -116,7 +113,7 @@ export default function LatestNews({ articles }: { articles: Article[] }) {
           const color =
             f.key === "All"
               ? "rgb(var(--neon-cyan))"
-              : categoryColor(f.key as Category);
+              : categoryColor(f.key as Topic);
           return (
             <button
               key={f.key}
@@ -217,7 +214,7 @@ export default function LatestNews({ articles }: { articles: Article[] }) {
 
 // ── CARD VARIANTS ─────────────────────────────────────────────
 
-function CategoryBadge({ category }: { category: Category }) {
+function CategoryBadge({ category }: { category: CatKey }) {
   const color = categoryColor(category);
   return (
     <span
@@ -287,7 +284,7 @@ function FeaturedCard({
       )}
       <div className="p-6 sm:p-8 flex flex-col">
         <div className="flex items-center gap-2 flex-wrap mb-3">
-          <CategoryBadge category={article.category} />
+          <CategoryBadge category={article.topic ?? article.category} />
           {article.source && (
             <span className="text-[10px] font-mono uppercase tracking-wider text-ink-dim">
               {article.source}
@@ -375,7 +372,7 @@ function MediumCard({
       )}
       <div className="p-5 flex-1 flex flex-col">
         <div className="flex items-center gap-2 flex-wrap mb-2">
-          <CategoryBadge category={article.category} />
+          <CategoryBadge category={article.topic ?? article.category} />
         </div>
         <h3 className="font-display text-base font-semibold leading-snug text-ink group-hover:text-neon-cyan transition-colors line-clamp-3">
           <Highlight text={article.title || article.aiSummary.slice(0, 90)} query={query} />
@@ -459,7 +456,7 @@ function StandardCard({
         </div>
       )}
       <div className="flex items-center gap-2 mb-2.5 flex-wrap">
-        <CategoryBadge category={article.category} />
+        <CategoryBadge category={article.topic ?? article.category} />
       </div>
       <h3 className="font-display text-base font-semibold leading-snug text-ink group-hover:text-neon-cyan transition-colors line-clamp-3">
         <Highlight text={article.title || article.aiSummary.slice(0, 90)} query={query} />

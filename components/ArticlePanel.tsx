@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Article } from "@/lib/types";
 import { relativeTime } from "@/lib/insights";
-import { categoryColor, categoryIcon, categoryLabel } from "@/lib/categories";
+import { categoryColor, categoryIcon, categoryLabel, type CatKey } from "@/lib/categories";
 
 export default function ArticlePanel() {
   const [article, setArticle] = useState<Article | null>(null);
@@ -45,7 +45,7 @@ export default function ArticlePanel() {
     ? `https://web.archive.org/web/*/${article.url}`
     : null;
 
-  const tint = article ? categoryColor(article.category) : "";
+  const tint = article ? categoryColor(article.topic ?? article.category) : "";
 
   return createPortal(
     <AnimatePresence>
@@ -127,10 +127,10 @@ export default function ArticlePanel() {
               <div className="flex items-center gap-2 flex-wrap mb-4">
                 <span
                   className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide border"
-                  style={{ color: tint, borderColor: tint, background: categoryColor(article.category, 0.08) }}
+                  style={{ color: tint, borderColor: tint, background: categoryColor(article.topic ?? article.category, 0.08) }}
                 >
-                  <span aria-hidden>{categoryIcon(article.category)}</span>
-                  {categoryLabel(article.category)}
+                  <span aria-hidden>{categoryIcon(article.topic ?? article.category)}</span>
+                  {categoryLabel(article.topic ?? article.category)}
                 </span>
                 {article.source && (
                   <span className="text-[10px] font-mono uppercase tracking-wider text-ink-dim">

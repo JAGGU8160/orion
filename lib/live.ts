@@ -29,6 +29,89 @@ function mk(p: Partial<Article> & { title: string; category: Category }): Articl
   } as Article;
 }
 
+
+// ─── Primary astronomy RSS feeds ───────────────────────────────────────────
+const RSS_FEEDS: { url: string; source: string; limit: number }[] = [
+  { url: "https://earthsky.org/feed", source: "EarthSky", limit: 12 },
+  { url: "https://skyandtelescope.org/astronomy-news/feed/", source: "Sky & Telescope", limit: 10 },
+  { url: "https://www.universetoday.com/feed/", source: "Universe Today", limit: 10 },
+  { url: "https://blogs.nasa.gov/watch_the_skies/feed/", source: "NASA Watch the Skies", limit: 8 },
+  { url: "https://science.nasa.gov/feed/", source: "NASA Science", limit: 12 },
+  { url: "https://www.eso.org/public/news/feed/", source: "ESO", limit: 6 },
+  { url: "https://noirlab.edu/public/news/feed/", source: "NOIRLab", limit: 6 },
+  { url: "https://phys.org/rss-feed/space-news/", source: "Phys.org", limit: 10 },
+];
+
+const ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…",
+};
+function decode(s: string): string {
+  return s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m);
+}
+function stripHtml(s: string): string {
+  return decode(decode(s).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+}
+function tag(block: string, name: string): string {
+  const m = block.match(new RegExp(String.raw`<${name}[^>]*>([\s\S]*?)</${name}>`, "i"));
+  return m ? m[1] : "";
+}
+function rssImage(block: string): string {
+  const media = block.match(/<media:(?:content|thumbnail)[^>]+url=["']([^"']+)["']/i);
+  if (media && /\.(jpe?g|png|webp)/i.test(media[1])) return decode(media[1]);
+  const enc = block.match(/<enclosure[^>]+url=["']([^"']+)["'][^>]*type=["']image/i);
+  if (enc) return decode(enc[1]);
+  const img = decode(block).match(/<img[^>]+src=["'](https?:[^"']+\.(?:jpe?g|png|webp)[^"']*)["']/i);
+  return img ? img[1] : "";
+}
+function summarize(text: string, max = 320): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "));
+  return (end > 120 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, "") + "…").trim();
+}
+
+async function fetchRss(feed: { url: string; source: string; limit: number }): Promise<Article[]> {
+  try {
+    const res = await fetch(feed.url, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; OrionSpaceDigest/1.0)" },
+      next: { revalidate: 900 },
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const items = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
+    const out: Article[] = [];
+    for (const block of items.slice(0, feed.limit)) {
+      const title = stripHtml(tag(block, "title"));
+      const link = stripHtml(tag(block, "link")) || (block.match(/<link[^>]+href=["']([^"']+)/i) || [])[1] || "";
+      const when = Date.parse(stripHtml(tag(block, "pubDate")) || stripHtml(tag(block, "dc:date")));
+      if (!title || !when) continue;
+      const desc = stripHtml(tag(block, "description")) || stripHtml(tag(block, "content:encoded"));
+      const iso = new Date(when).toISOString();
+      out.push(
+        mk({
+          title,
+          category: "General",
+          source: feed.source,
+          aiSummary: summarize(desc),
+          url: link,
+          imageUrl: proxyImage(rssImage(block)),
+          timestamp: iso,
+          publishedAt: iso,
+        })
+      );
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 async function liveNews(): Promise<Article[]> {
   try {
     const res = await fetch("https://api.spaceflightnewsapi.net/v4/articles?limit=40", {
@@ -39,11 +122,10 @@ async function liveNews(): Promise<Article[]> {
     return (d.results || [])
       .filter((r: any) => r.title && !FUNDING_SKIP.test(r.title) && !/^APOD:/i.test(r.title))
       .map((r: any) => {
-        const isLaunch = /launch|liftoff|rocket|falcon|starship|artemis|booster/i.test(r.title);
         const summary = String(r.summary || "").replace(/\s+/g, " ").trim();
         return mk({
           title: r.title,
-          category: isLaunch ? "Launch" : "General",
+          category: "General",
           source: r.news_site || "Spaceflight News",
           aiSummary: summary.length > 300 ? summary.slice(0, 297) + "..." : summary,
           url: r.url,
@@ -118,8 +200,13 @@ async function liveIss(): Promise<Article | null> {
 }
 
 export async function fetchLive(): Promise<Article[]> {
-  const [news, ast, iss] = await Promise.all([liveNews(), liveAsteroids(), liveIss()]);
-  return [...news, ...ast, ...(iss ? [iss] : [])];
+  const [news, rss, ast, iss] = await Promise.all([
+    liveNews(),
+    Promise.all(RSS_FEEDS.map(fetchRss)).then((r) => r.flat()),
+    liveAsteroids(),
+    liveIss(),
+  ]);
+  return [...rss, ...news, ...ast, ...(iss ? [iss] : [])];
 }
 
 // Today's APOD via Spaceflight News (NASA's APOD API currently returns a logo/500 at times).
