@@ -32,17 +32,15 @@ function isAstronomyContent(title, description) {
   return ASTRO_KEYWORDS.some(kw => text.includes(kw));
 }
 
-// Bad keywords — filter these OUT
-const SKIP_KEYWORDS = [
-  'funding', 'raises', 'million', 'billion', 'investor', 'ipo', 'valuation',
-  'contract', 'awarded', 'acquisition', 'merger', 'ceo', 'executive', 'appointed',
-  'launch vehicle', 'rocket lab', 'blue origin', 'spacex starship', 'relativity',
-  'satellite internet', 'starlink', 'broadband', 'telecoms',
-];
+// Exclusion rules are shared with the website (lib/editorial.ts) so both apply the same
+// editorial policy: no launches, crew/station ops, funding or business news, clickbait.
+const { DENY_TITLE, DENY_ANYWHERE, CLICKBAIT } = require('../lib/editorial-rules.js');
 
-function isSpaceIndustryNoise(title) {
-  const t = title.toLowerCase();
-  return SKIP_KEYWORDS.some(kw => t.includes(kw));
+function isSpaceIndustryNoise(title, description = '') {
+  const text = title + ' ' + description;
+  return DENY_TITLE.some(re => re.test(title)) ||
+         DENY_ANYWHERE.some(re => re.test(text)) ||
+         CLICKBAIT.some(re => re.test(title));
 }
 
 // ─── RSS parser (no external deps) ─────────────────────────────────────────
@@ -166,7 +164,7 @@ async function main() {
 
   // ── 1. FETCH ALL SOURCES ──────────────────────────────────────────────────
   console.log('Fetching sources...');
-  const [earthsky, skytel, universetoday, nasawatch, apod, asteroids, sky, iss] = await Promise.all([
+  const [earthsky, skytel, universetoday, nasawatch, apod, asteroids, sky] = await Promise.all([
     fetchRSS('https://earthsky.org/feed', 10),
     fetchRSS('https://skyandtelescope.org/astronomy-news/feed/', 8),
     fetchRSS('https://www.universetoday.com/feed/', 8),
@@ -174,7 +172,6 @@ async function main() {
     fetchJson(`https://api.nasa.gov/planetary/apod?api_key=${NASA_KEY}`),
     fetchJson(`https://api.nasa.gov/neo/rest/v1/feed?api_key=${NASA_KEY}`),
     fetchJson('https://api.visibleplanets.dev/v3?latitude=22.2587&longitude=71.1924&constellation=true'),
-    fetchJson('https://api.open-notify.org/astros.json'),
   ]);
 
   // ── 2. NORMALIZE ──────────────────────────────────────────────────────────
@@ -191,7 +188,7 @@ async function main() {
   for (const { items, source } of rssSources) {
     for (const a of (items || [])) {
       if (!a.link || seen.has(a.link)) continue;
-      if (isSpaceIndustryNoise(a.title)) continue;
+      if (isSpaceIndustryNoise(a.title, a.description)) continue;
       if (!isAstronomyContent(a.title, a.description)) continue;
       seen.add(a.link);
       normalized.push({ type: 'astronomy_event', source,
@@ -253,23 +250,12 @@ async function main() {
       published: new Date().toISOString(), local_relevance: 'HIGH Gujarat specific' });
   }
 
-  if (iss?.people) {
-    const crew = iss.people.filter(p => p.craft === 'ISS');
-    if (crew.length) {
-      normalized.push({ type: 'iss_crew', source: 'ISS Crew',
-        title: `${crew.length} humans are in space right now aboard the ISS`,
-        summary: `ISS crew (${crew.length}): ${crew.map(p => p.name).join(', ')}. Orbiting at 408km altitude every 90 minutes.`,
-        url: 'https://www.nasa.gov/international-space-station/', image_url: '',
-        published: new Date().toISOString(), local_relevance: 'medium' });
-    }
-  }
-
   normalized.sort((a, b) => (a.local_relevance.startsWith('HIGH') ? -1 : b.local_relevance.startsWith('HIGH') ? 1 : 0));
   const items = normalized.slice(0, 12);
   console.log(`Normalized ${items.length} items`);
 
   // ── 3. GROQ AI ENRICHMENT ─────────────────────────────────────────────────
-  const SYS_ENRICH = `You are a science journalist writing factual astronomy news for readers in Gujarat, India. Write clear, accurate, educational content about space events, celestial observations, and astronomy discoveries. NO promotional language. NO marketing. NO calls to action. Return ONLY a raw JSON object with NO markdown, NO code fences: {"short_summary":"1-2 factual sentences describing what is happening in space or what can be observed. Include specific data like magnitude, altitude, distance, dates.","tweet":"factual 1-sentence summary under 240 chars with 1-2 relevant emojis","local_note":"if this is visible from Gujarat (22N 71E) tonight, provide specific observation details like altitude, direction, best viewing time in IST. Otherwise empty string.","category":"exactly one of: LocalSky / Launch / Asteroid / APOD / ISS / General"}`;
+  const SYS_ENRICH = `You are a science journalist writing factual astronomy news for readers in Gujarat, India. Write clear, accurate, educational content about celestial events, astronomy discoveries and telescope observations. Never invent facts, dates, magnitudes or visibility times: use only what the source states. NO promotional language. NO marketing. NO calls to action. Return ONLY a raw JSON object with NO markdown, NO code fences: {"short_summary":"1-2 factual sentences describing what is happening in space or what can be observed. Include specific data like magnitude, altitude, distance, dates.","tweet":"factual 1-sentence summary under 240 chars with 1-2 relevant emojis","local_note":"if this is visible from Gujarat (22N 71E) tonight, provide specific observation details like altitude, direction, best viewing time in IST. Otherwise empty string.","category":"exactly one of: LocalSky / Asteroid / APOD / General"}`;
 
   const enriched = await batchMap(items, async item => {
     try {
@@ -320,7 +306,6 @@ async function main() {
   const local        = enriched.filter(i => i.local_relevance.startsWith('HIGH'));
   const apodItem     = enriched.find(i => i.type === 'apod');
   const asteroidItem = enriched.find(i => i.type === 'asteroid');
-  const crewItem     = enriched.find(i => i.type === 'iss_crew');
   const showerItem   = enriched.find(i => i.type === 'meteor_shower');
   const newsItems    = enriched.filter(i => i.type === 'astronomy_event').slice(0, 3);
   const today       = istDate();
@@ -344,7 +329,6 @@ async function main() {
 
   if (showerItem)    msg += `🌠 *METEOR SHOWER*\n${showerItem.ai_summary || showerItem.summary}\n\n`;
   if (asteroidItem) msg += `☄️ *ASTEROID WATCH*\n${asteroidItem.ai_summary || asteroidItem.summary}\n\n`;
-  if (crewItem)     msg += `👨‍🚀 *IN SPACE RIGHT NOW*\n${crewItem.ai_summary || crewItem.summary}\n\n`;
 
   if (newsItems.length > 0) {
     msg += '🔭 *ASTRONOMY EVENTS*\n';
@@ -358,7 +342,7 @@ async function main() {
   console.log('Sent regular digest');
 
   // ── 5. EDITORIAL SCORING ──────────────────────────────────────────────────
-  const SYS_SCORE = `You are the Chief Editor of Orion Space Digest. HIGH PRIORITY (8-10): visible sky events, moon phases, meteor showers, comets, eclipses, NASA APOD, Hubble/JWST discoveries, Mars missions, major SpaceX launches, rare celestial events, anything visible from India/Gujarat. MEDIUM (5-7): space missions, exoplanets, black holes, educational astronomy. LOW (1-4): corporate announcements, funding rounds, executive appointments, startup valuations, business news without scientific value. Add +2 if visible from India/Gujarat. Add +1 if naked eye or binoculars. Penalize duplicate topics. Return ONLY valid JSON: {"score":X,"reason":"brief explanation"}`;
+  const SYS_SCORE = `You are the Chief Editor of Orion, an astronomy publication for stargazers, telescope owners and astrophotography lovers. Orion is NOT a rocket-launch or space-industry business publication. Score the story 0-100 using: astronomy-enthusiast relevance (25), scientific significance (20), uniqueness and rarity (20), visual and observational interest (15), timeliness (10), source reliability (10). HIGH: conjunctions, eclipses, meteor showers, comets, supermoons, occultations, auroras and solar activity, exoplanets, black holes, supernovae, gravitational waves, JWST/Hubble and major observatory discoveries, Mars/Jupiter/Saturn science, genuinely observable asteroid flybys, what to observe tonight. MUST score 0-10: rocket launches or launch announcements, satellite deployments, funding, investment, partnerships, contracts, startups, manufacturing or infrastructure, corporate announcements, crew/station logistics, clickbait. Never reward a story for being visible from India unless the source says so. Return ONLY valid JSON: {"score":X,"reason":"brief explanation"}`;
 
   const scored = await batchMap(enriched, async item => {
     try {
@@ -367,19 +351,19 @@ async function main() {
         { role: 'user', content: `Title: ${clean(item.title)}\nSummary: ${clean(item.ai_summary, 260)}\nCategory: ${item.category || 'General'}\nType: ${item.type}\nLocal Relevance: ${item.local_relevance}\nLocal Note: ${item.local_note}` },
       ], 200, 0.2);
       const d = parseJsonSafe(raw);
-      return { ...item, editorial_score: d.score || 5, score_reason: d.reason || '' };
+      return { ...item, editorial_score: typeof d.score === 'number' ? d.score : 0, score_reason: d.reason || '' };
     } catch {
-      return { ...item, editorial_score: 5, score_reason: '' };
+      return { ...item, editorial_score: 0, score_reason: 'scoring failed' };
     }
   });
 
-  // Filter ≥6, enforce diversity, top 3
-  const filtered = scored.filter(i => i.editorial_score >= 6);
+  // Publish only stories scoring >= 60/100 (never pad with weak stories), enforce diversity, top 3
+  const filtered = scored.filter(i => i.editorial_score >= 60);
   const seenKeys = new Set();
   const diverse  = [];
   for (const item of filtered) {
     const key = `${item.type}_${item.category}`;
-    if (!seenKeys.has(key) || item.editorial_score >= 9) { diverse.push(item); seenKeys.add(key); }
+    if (!seenKeys.has(key) || item.editorial_score >= 90) { diverse.push(item); seenKeys.add(key); }
   }
   diverse.sort((a, b) => b.editorial_score - a.editorial_score);
   const top3 = diverse.slice(0, 3);

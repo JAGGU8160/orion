@@ -1,4 +1,12 @@
 import type { Article } from "./types";
+// Exclusion rules shared with scripts/space-digest.js
+import rules from "./editorial-rules.js";
+
+const { DENY_TITLE, DENY_ANYWHERE, CLICKBAIT } = rules as {
+  DENY_TITLE: RegExp[];
+  DENY_ANYWHERE: RegExp[];
+  CLICKBAIT: RegExp[];
+};
 
 /**
  * Orion editorial gate.
@@ -50,43 +58,8 @@ export const MIN_TOP_STORY_SCORE = 60;
 
 // ─── Exclusion rules ───────────────────────────────────────────────────────
 
-/** Matched against the TITLE only: launches, crew/station operations, programme hardware. */
-const DENY_TITLE: RegExp[] = [
-  // Rocket launches and launch operations
-  /\b(launch(es|ed|ing)?|lift-?off|rockets?|falcon\s?(9|heavy)|starship|starlink|boosters?|ariane|vulcan|atlas v|new glenn|new shepard|electron rocket|soyuz|long march|chang zheng|h3 rocket|pslv|gslv|lvm3|static fire|scrubs?|rideshare|payloads?|launch pad|launch window|countdown|reentry|re-entry|splashdown|docking|undocking)\b/i,
-  // Crewed-flight and station operations (not astronomy)
-  /\b(astronauts?|cosmonauts?|taikonauts?|crew-?\d+|spacewalks?|space station|\bISS\b|tiangong|cygnus|dragon cargo|progress ms|crs-?\d+|starliner|spacesuits?)\b/i,
-  // Programme hardware and politics
-  /\b(artemis|\bSLS\b|orion spacecraft|lunar lander|moon base|nasa budget|budget|appropriations|congress|senate|lawmakers|administrator|workforce|layoffs?|shutdown|policy|regulat\w*|\bFAA\b|\bFCC\b|licen[sc]e|lawsuit|court)\b/i,
-  // Business
-  /\b(funding|raises? (\$|funding|capital|money)|raised \$|valuation|invest(or|ors|ment|ments)|\bIPO\b|acquisitions?|acquires?|acquired|merger (agreement|with|between)|merges? with|to merge with|partnerships?|partners? with|contracts?|awarded|awards? contract|\bCEO\b|appoints?|appointed|hires?|revenue|stock price|startups?|series [a-d]\b|billion-dollar|million-dollar|bankrupt\w*|spinoff|spin-off)\b/i,
-  // Infrastructure and manufacturing
-  /\b(satellite internet|broadband|megaconstellations?|constellation of satellites|manufactur\w*|factory|production line|supply chain|spaceport|headquarters|ground station|deploy(s|ed|ment)? satellites?|satellites? deployed)\b/i,
-  // APOD posts are shown in the dedicated Picture of the Day section, not as news
-  /^\s*APOD\s*:/i,
-  // Non-articles
-  /\b(podcasts?|webinars?|sponsored|newsletters?|giveaway|job opening|hiring)\b/i,
-];
 
-/** Matched against title + summary: business signals that should never be in an astronomy feed. */
-const DENY_ANYWHERE: RegExp[] = [
-  /\b(venture capital|series [a-d] funding|raised \$|raises \$|stock price|market cap|quarterly (results|earnings))\b/i,
-  /\b(satellite internet|broadband constellation)\b/i,
-];
 
-/** Clickbait and pseudo-science. */
-const CLICKBAIT: RegExp[] = [
-  /you won'?t believe/i,
-  /\bshocking\b/i,
-  /mind-?blowing/i,
-  /will blow your mind/i,
-  /here'?s why/i,
-  /what happens next/i,
-  /\b(doomsday|nibiru|end of the world|apocalypse)\b/i,
-  /\b(ufo|ufos|uap)\b/i,
-  /\baliens? (found|spotted|confirmed|caught)\b/i,
-  /!{2,}/,
-];
 
 // ─── Topic classification ──────────────────────────────────────────────────
 
