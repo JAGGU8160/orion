@@ -5,3 +5,6 @@ node_modules
 *.log
 
 .vercel
+
+# local news store (dev fallback)
+.data

@@ -27,7 +27,7 @@ const FILTERS: { key: "All" | Topic; label: string; icon: string }[] = [
 
 const STANDARD_PAGE = 6;
 
-export default function LatestNews({ articles }: { articles: Article[] }) {
+export default function LatestNews({ articles, headerExtra }: { articles: Article[]; headerExtra?: React.ReactNode }) {
   const [active, setActive] = useState<"All" | Topic>("All");
   const [query, setQuery] = useState("");
   const [extraPages, setExtraPages] = useState(1);
@@ -100,6 +100,7 @@ export default function LatestNews({ articles }: { articles: Article[] }) {
       <div className="flex items-center gap-3 mb-6">
         <span className="section-title">// Latest News</span>
         <span className="h-px flex-1 bg-gradient-to-r from-neon-cyan/40 to-transparent" />
+        {headerExtra}
         {query && (
           <span className="chip chip-active text-[10px]">
             ✦ &ldquo;{query}&rdquo; · {filtered.length}

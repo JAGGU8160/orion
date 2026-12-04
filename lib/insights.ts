@@ -11,6 +11,8 @@ export type MoonPhase = {
   age: number; // days since the last true new moon (0–29.8)
   illumination: number; // 0–100
   waxing: boolean;
+  /** Moon-Sun ecliptic longitude difference in degrees (0 new, 90 first quarter, 180 full) */
+  elongation: number;
 };
 
 const PHASE_NAMES: { name: string; emoji: string }[] = [
@@ -27,12 +29,20 @@ const PHASE_NAMES: { name: string; emoji: string }[] = [
 export function computeMoonPhase(d: Date = new Date()): MoonPhase {
   const elong = moonElongation(d);
   const phase = PHASE_NAMES[Math.floor(((elong + 22.5) % 360) / 45)];
+  // Quarter, new and full are named only within about a day of the exact moment; in between the
+  // Moon is a crescent or gibbous. (Octant windows would call a 39% Moon "Last Quarter".)
+  const NEAR = 9; // degrees of elongation, roughly 18 hours
+  const nearName = [0, 90, 180, 270, 360]
+    .map((c, i) => (Math.abs(elong - c) <= NEAR ? ["New Moon", "First Quarter", "Full Moon", "Last Quarter", "New Moon"][i] : null))
+    .find(Boolean);
+  const name = nearName ?? (elong < 180 ? (elong < 90 ? "Waxing Crescent" : "Waxing Gibbous") : elong < 270 ? "Waning Gibbous" : "Waning Crescent");
   return {
-    name: phase.name,
-    emoji: phase.emoji,
+    name,
+    emoji: (PHASE_NAMES.find((p) => p.name === name) ?? phase).emoji,
     age: Math.round(moonAgeDays(d) * 10) / 10,
     illumination: Math.round(moonIllumination(d)),
-    waxing: elong < 180
+    waxing: elong < 180,
+    elongation: Math.round(elong * 10) / 10
   };
 }
 

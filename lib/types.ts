@@ -45,7 +45,14 @@ export interface DigestBuckets {
   iss: Article | null;
   generalNews: Article[];
   topStories: Article[];
+  /** Newest story's publication time (UTC ISO) */
   lastUpdated: string;
+  /** When the stored snapshot last changed (UTC ISO) */
+  generatedAt: string;
+  /** Last ingest in which most sources answered; null if never */
+  lastSuccessAt: string | null;
+  lastAttemptAt: string;
+  health: { ok: number; total: number; failing: string[] };
 
   // Derived insights
   pulse: SpacePulse;

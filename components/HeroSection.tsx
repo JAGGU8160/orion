@@ -4,6 +4,10 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import type { MoonPhase } from "@/lib/insights";
 import type { CelestialEvent } from "@/lib/events";
+import { moonPhases } from "@/lib/astro-math";
+import MoonDisc from "./MoonDisc";
+import StargazingScene from "./StargazingScene";
+import { useSkyCalendar } from "./SkyCalendar";
 
 const PLANET_GLYPH: Record<string, string> = {
   Sun: "☉", Moon: "☾", Mercury: "☿", Venus: "♀",
@@ -32,7 +36,9 @@ export default function HeroSection({
   viewingTime: string | null;
   nextEvent: CelestialEvent | null;
 }) {
+  const { open } = useSkyCalendar();
   const [today, setToday] = useState({ long: "", short: "" });
+  const [next, setNext] = useState<{ full: Date; new: Date } | null>(null);
 
   useEffect(() => {
     const d = new Date();
@@ -40,6 +46,11 @@ export default function HeroSection({
       long: d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }),
       short: d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }),
     });
+    const now = new Date();
+    const ph = moonPhases(now, new Date(now.getTime() + 35 * 86_400_000));
+    const full = ph.find((p) => p.type === "full");
+    const nw = ph.find((p) => p.type === "new");
+    if (full && nw) setNext({ full: full.date, new: nw.date });
   }, []);
 
   return (
@@ -47,66 +58,56 @@ export default function HeroSection({
       <div className="container mx-auto px-5 max-w-6xl">
         <div className="grid lg:grid-cols-2 gap-6 lg:gap-10 lg:items-stretch">
 
-          {/* LEFT: brand + daily overview */}
+          {/* LEFT: animated stargazing scene with a short overview beside it */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col justify-center"
+            className="lg:self-center"
           >
-            <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.25em] mb-5 text-ink-muted">
-              <span className="inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "rgb(var(--neon-cyan))" }} />
-              <span className="sm:hidden">Daily overview · {today.short || "—"}</span>
-              <span className="hidden sm:inline">Daily overview · {today.long || "—"}</span>
-            </div>
+            <div
+              className="relative overflow-hidden rounded-2xl border flex flex-col sm:flex-row lg:flex-col items-stretch"
+              style={{
+                background: "radial-gradient(120% 100% at 15% 0%, #16245a 0%, #0a1233 55%, #050816 100%)",
+                borderColor: "rgb(var(--bg-border2))",
+              }}
+            >
+              <StargazingScene className="w-full sm:w-[58%] lg:w-full h-auto shrink-0 self-end" />
 
-            <h1 className="font-display text-[36px] sm:text-5xl md:text-[54px] font-bold leading-[1.05] tracking-tight">
-              <span className="text-ink">Look up. </span>
-              <span className="neon-text">Understand the universe.</span>
-            </h1>
+              <div className="flex flex-col justify-center gap-2.5 px-4 pb-4 pt-1 sm:py-5 sm:pl-1 sm:pr-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-6 lg:py-5 min-w-0">
+                <div className="flex flex-col gap-2.5 min-w-0">
+                <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em]" style={{ color: "rgba(186,200,235,.8)" }}>
+                  <span className="inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#22d3ee" }} />
+                  <span className="sm:hidden">{today.short || "—"}</span>
+                  <span className="hidden sm:inline">{today.short || "—"}</span>
+                </div>
 
-            <p className="mt-4 max-w-lg text-base text-ink-muted leading-relaxed">
-              Celestial events, discoveries and telescope images, chosen for people who watch the night sky.
-            </p>
-
-            <ul className="mt-6 space-y-3 text-[15px]">
-              <li className="flex items-start gap-3">
-                <span aria-hidden className="text-lg leading-6">{moon.emoji}</span>
-                <span className="text-ink">
-                  <span className="font-semibold">{moon.name}</span>
-                  <span className="text-ink-muted"> · {moon.illumination}% of the disc lit tonight</span>
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span aria-hidden className="text-lg leading-6">🔭</span>
-                <span className="text-ink">
-                  <span className="font-semibold">{storyCount} astronomy {storyCount === 1 ? "story" : "stories"}</span>
-                  <span className="text-ink-muted"> selected from reputable sources</span>
-                </span>
-              </li>
-              {nextEvent && (
-                <li className="flex items-start gap-3">
-                  <span aria-hidden className="text-lg leading-6">📅</span>
-                  <span className="text-ink">
-                    <span className="font-semibold">Next: {nextEvent.title}</span>
-                    <span className="text-ink-muted"> · {daysUntil(nextEvent.date)}</span>
+                <h1 className="font-display text-[22px] sm:text-[24px] lg:text-[26px] font-bold leading-[1.1] tracking-tight text-white">
+                  Look up.{" "}
+                  <span style={{ background: "linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>
+                    Understand the universe.
                   </span>
-                </li>
-              )}
-            </ul>
+                </h1>
 
-            <div className="mt-7">
-              <a
-                href="#stories"
-                className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold border transition-colors"
-                style={{
-                  color: "rgb(var(--neon-cyan))",
-                  borderColor: "rgb(var(--neon-cyan) / 0.5)",
-                  background: "rgb(var(--neon-cyan) / 0.08)",
-                }}
-              >
-                Read today&apos;s stories <span aria-hidden>↓</span>
-              </a>
+                </div>
+                <div className="flex flex-col gap-2.5 min-w-0">
+                <ul className="space-y-1 text-[12.5px] leading-snug" style={{ color: "rgba(214,224,248,.92)" }}>
+                  <li><span aria-hidden>{moon.emoji}</span> <span className="font-semibold text-white">{moon.name}</span> · {moon.illumination}% lit</li>
+                  <li><span aria-hidden>🔭</span> <span className="font-semibold text-white">{storyCount}</span> astronomy {storyCount === 1 ? "story" : "stories"} today</li>
+                  {nextEvent && (
+                    <li><span aria-hidden>📅</span> Next: <span className="font-semibold text-white">{nextEvent.title.replace(/ \(.*\)/, "")}</span> · {daysUntil(nextEvent.date)}</li>
+                  )}
+                </ul>
+
+                <a
+                  href="#stories"
+                  className="self-start inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors hover:bg-white/10"
+                  style={{ color: "#67e8f9", borderColor: "rgba(103,232,249,.5)", background: "rgba(34,211,238,.08)" }}
+                >
+                  Read today&apos;s stories <span aria-hidden>↓</span>
+                </a>
+                </div>
+              </div>
             </div>
           </motion.div>
 
@@ -125,15 +126,47 @@ export default function HeroSection({
               <span className="text-[11px] font-mono text-ink-muted">22°N · 71°E · Gujarat</span>
             </div>
 
-            <div className="flex items-center gap-5">
-              <CompactMoonViz moon={moon} />
-              <div className="flex-1 min-w-0">
-                <div className="font-display text-2xl font-semibold text-ink leading-tight">{moon.name}</div>
-                <div className="text-sm text-ink-muted mt-1 tabular-nums">
+            <button
+              type="button"
+              onClick={() => open("moon")}
+              aria-label="Open the moon phase calendar"
+              className="group flex items-center gap-5 text-left rounded-xl -m-2 p-2 transition-colors hover:bg-bg-border/40"
+            >
+              <MoonDisc
+                illumination={moon.illumination}
+                waxing={moon.waxing}
+                elongation={moon.elongation}
+                px={256}
+                className="w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] shrink-0 transition-transform duration-500 group-hover:scale-105"
+                label={`${moon.name}, ${moon.illumination}% illuminated`}
+              />
+              <span className="flex-1 min-w-0">
+                <span className="block font-display text-2xl font-semibold text-ink leading-tight">{moon.name}</span>
+                <span className="block text-sm text-ink-muted mt-1 tabular-nums">
                   {moon.illumination}% illuminated · {moon.age} days since new
-                </div>
-              </div>
-            </div>
+                </span>
+                <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: "rgb(var(--neon-cyan))" }}>
+                  Moon phase calendar <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+                </span>
+              </span>
+            </button>
+
+            {next && (
+              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                {[
+                  { k: "Next full moon", d: next.full, icon: "🌕" },
+                  { k: "Next new moon", d: next.new, icon: "🌑" },
+                ].map((r) => (
+                  <div key={r.k} className="rounded-lg border border-bg-border px-3 py-2">
+                    <dt className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">{r.icon} {r.k}</dt>
+                    <dd className="font-semibold text-ink tabular-nums">
+                      {r.d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}
+                      <span className="text-ink-muted font-normal"> · {daysUntil(r.d.toISOString())}</span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
 
             <div className="mt-6">
               <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-ink-muted mb-1.5">
@@ -166,50 +199,19 @@ export default function HeroSection({
                 </p>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => open("events")}
+              className="mt-5 inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold border transition-colors hover:bg-neon-cyan/10"
+              style={{ color: "rgb(var(--neon-cyan))", borderColor: "rgb(var(--neon-cyan) / 0.5)" }}
+            >
+              <span aria-hidden>📅</span> Open sky calendar
+            </button>
           </motion.div>
 
         </div>
       </div>
-    </div>
-  );
-}
-
-/* ─── Moon visualisation ─────────────────────────────────── */
-function CompactMoonViz({ moon }: { moon: MoonPhase }) {
-  const illumPct = moon.illumination / 100;
-  const r = 30;
-  const shadowOffset = (1 - illumPct) * 2 * r * (moon.waxing ? -1 : 1);
-
-  return (
-    <div className="w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] shrink-0">
-      <svg viewBox="-40 -40 80 80" className="w-full h-full" role="img" aria-label={`${moon.name}, ${moon.illumination}% illuminated`}>
-        <defs>
-          <radialGradient id="cmoon-sky" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#1e293b" />
-            <stop offset="65%" stopColor="#0f172a" />
-            <stop offset="100%" stopColor="#020617" />
-          </radialGradient>
-          <radialGradient id="cmoon-surface" cx="35%" cy="35%" r="70%">
-            <stop offset="0%" stopColor="#fafaf9" />
-            <stop offset="55%" stopColor="#d4d4d8" />
-            <stop offset="100%" stopColor="#52525b" />
-          </radialGradient>
-        </defs>
-        <circle cx="0" cy="0" r="36" fill="url(#cmoon-sky)" stroke="rgb(var(--bg-border))" strokeWidth="1" strokeOpacity="0.7" />
-        <circle cx="-24" cy="-16" r="0.7" fill="#fff" opacity="0.8" />
-        <circle cx="22" cy="-26" r="0.5" fill="#fff" opacity="0.55" />
-        <circle cx="28" cy="12" r="0.6" fill="#fff" opacity="0.7" />
-        <circle cx="-26" cy="18" r="0.4" fill="#fff" opacity="0.45" />
-        <clipPath id="cmoon-clip">
-          <circle cx="0" cy="0" r="36" />
-        </clipPath>
-        <g clipPath="url(#cmoon-clip)">
-          <circle cx="0" cy="0" r={r} fill="url(#cmoon-surface)" />
-          <ellipse cx={shadowOffset} cy="0" rx={r * 0.98} ry={r} fill="#0a0e1f" opacity="0.94" />
-          <circle cx="-9" cy="-5" r="3.2" fill="rgba(82,82,91,0.4)" />
-          <circle cx="5" cy="7" r="2.2" fill="rgba(82,82,91,0.32)" />
-        </g>
-      </svg>
     </div>
   );
 }

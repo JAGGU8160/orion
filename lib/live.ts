@@ -1,8 +1,9 @@
 import type { Article, Category } from "./types";
 
-// Live fallback sources (no API keys required) used to supplement the Google Sheet,
-// which is only as fresh as the last n8n run.
+// Live news sources. These are fetched ONLY by the ingestion job (lib/ingest.ts), never per visitor.
+// Every fetcher throws on failure so the ingest job can record per-source health and retry.
 
+const FETCH_TIMEOUT_MS = 8000;
 const FUNDING_SKIP = /funding|raises|raised|valuation|investor|\bipo\b|acquisition|acquires|merger/i;
 
 // Some publishers block hotlinking (403). Route those through a public image proxy.
@@ -76,13 +77,13 @@ function summarize(text: string, max = 320): string {
 }
 
 async function fetchRss(feed: { url: string; source: string; limit: number }): Promise<Article[]> {
-  try {
+  {
     const res = await fetch(feed.url, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; OrionSpaceDigest/1.0)" },
-      next: { revalidate: 900 },
-      signal: AbortSignal.timeout(9000),
+      cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (!res.ok) return [];
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const xml = await res.text();
     const items = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
     const out: Article[] = [];
@@ -107,17 +108,16 @@ async function fetchRss(feed: { url: string; source: string; limit: number }): P
       );
     }
     return out;
-  } catch {
-    return [];
   }
 }
 
 async function liveNews(): Promise<Article[]> {
-  try {
+  {
     const res = await fetch("https://api.spaceflightnewsapi.net/v4/articles?limit=40", {
-      next: { revalidate: 900 },
+      cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (!res.ok) return [];
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const d = await res.json();
     return (d.results || [])
       .filter((r: any) => r.title && !FUNDING_SKIP.test(r.title) && !/^APOD:/i.test(r.title))
@@ -134,20 +134,18 @@ async function liveNews(): Promise<Article[]> {
           publishedAt: r.published_at,
         });
       });
-  } catch {
-    return [];
   }
 }
 
 async function liveAsteroids(): Promise<Article[]> {
-  try {
+  {
     const key = process.env.NASA_API_KEY || "DEMO_KEY";
     const today = new Date().toISOString().slice(0, 10);
     const res = await fetch(
       `https://api.nasa.gov/neo/rest/v1/feed?start_date=${today}&end_date=${today}&api_key=${key}`,
-      { next: { revalidate: 3600 } }
+      { cache: "no-store", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }
     );
-    if (!res.ok) return [];
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const d = await res.json();
     const list: any[] = Object.values(d.near_earth_objects || {}).flat() as any[];
     return list
@@ -175,15 +173,13 @@ async function liveAsteroids(): Promise<Article[]> {
           url: a.nasa_jpl_url || "",
         });
       });
-  } catch {
-    return [];
   }
 }
 
 async function liveIss(): Promise<Article | null> {
-  try {
-    const res = await fetch("http://api.open-notify.org/astros.json", { next: { revalidate: 3600 } });
-    if (!res.ok) return null;
+  {
+    const res = await fetch("http://api.open-notify.org/astros.json", { cache: "no-store", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const d = await res.json();
     const crew = (d.people || []).filter((p: any) => p.craft === "ISS");
     if (!crew.length) return null;
@@ -194,28 +190,33 @@ async function liveIss(): Promise<Article | null> {
       source: "Open Notify",
       aiSummary: `${crew.length} humans are in space aboard the ISS: ${crew.map((p: any) => p.name).join(", ")}.`,
     });
-  } catch {
-    return null;
   }
 }
 
-export async function fetchLive(): Promise<Article[]> {
-  const [news, rss, ast, iss] = await Promise.all([
-    liveNews(),
-    Promise.all(RSS_FEEDS.map(fetchRss)).then((r) => r.flat()),
-    liveAsteroids(),
-    liveIss(),
-  ]);
-  return [...rss, ...news, ...ast, ...(iss ? [iss] : [])];
+/** One ingestable source. `minIntervalMs` throttles slow-changing sources (and NASA's rate limit). */
+export interface LiveSource {
+  name: string;
+  kind: "news" | "asteroids" | "iss" | "apod";
+  minIntervalMs: number;
+  run: () => Promise<Article[]>;
 }
+
+export const LIVE_SOURCES: LiveSource[] = [
+  ...RSS_FEEDS.map((f): LiveSource => ({ name: f.source, kind: "news", minIntervalMs: 0, run: () => fetchRss(f) })),
+  { name: "Spaceflight News", kind: "news", minIntervalMs: 0, run: liveNews },
+  { name: "NASA NeoWs", kind: "asteroids", minIntervalMs: 60 * 60_000, run: liveAsteroids },
+  { name: "Open Notify (ISS)", kind: "iss", minIntervalMs: 60 * 60_000, run: async () => { const i = await liveIss(); return i ? [i] : []; } },
+  { name: "NASA APOD", kind: "apod", minIntervalMs: 60 * 60_000, run: async () => { const a = await fetchLiveApod(); if (!a) throw new Error("no APOD found"); return [a]; } },
+];
 
 // Today's APOD via Spaceflight News (NASA's APOD API currently returns a logo/500 at times).
 export async function fetchLiveApod(): Promise<Article | null> {
-  try {
+  {
     const res = await fetch("https://api.spaceflightnewsapi.net/v4/articles?search=APOD&limit=10", {
-      next: { revalidate: 3600 },
+      cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (!res.ok) return null;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const d = await res.json();
     const r = (d.results || []).find(
       (x: any) => /^APOD:/i.test(x.title) && x.image_url && !/logo/i.test(x.image_url)
@@ -226,7 +227,7 @@ export async function fetchLiveApod(): Promise<Article | null> {
     let summary = `NASA's Astronomy Picture of the Day${m ? " for " + m[1] : ""}.`;
     try {
       const k = process.env.NASA_API_KEY || "DEMO_KEY";
-      const a = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${k}`, { next: { revalidate: 3600 } });
+      const a = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${k}`, { cache: "no-store", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
       if (a.ok) {
         const j = await a.json();
         if (j?.explanation && j.title && title.toLowerCase().includes(String(j.title).toLowerCase().slice(0, 12)))
@@ -243,7 +244,5 @@ export async function fetchLiveApod(): Promise<Article | null> {
       imageUrl: r.image_url,
       publishedAt: r.published_at,
     });
-  } catch {
-    return null;
   }
 }

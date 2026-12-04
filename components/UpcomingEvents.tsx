@@ -1,11 +1,6 @@
-import type { CelestialEvent, EventKind } from "@/lib/events";
-
-const KIND: Record<EventKind, { label: string; icon: string; token: string }> = {
-  moon: { label: "Moon", icon: "🌕", token: "--cat-apod" },
-  meteor: { label: "Meteor shower", icon: "☄️", token: "--cat-asteroid" },
-  season: { label: "Season", icon: "☀️", token: "--cat-iss" },
-  eclipse: { label: "Eclipse", icon: "🌘", token: "--cat-discoveries" },
-};
+import type { CelestialEvent } from "@/lib/events";
+import { EVENT_KIND as KIND, eventIcon } from "@/lib/event-kinds";
+import { OpenCalendarButton } from "./SkyCalendar";
 
 function when(e: CelestialEvent): { date: string; time: string; away: string } {
   const d = new Date(e.date);
@@ -35,6 +30,12 @@ export default function UpcomingEvents({ events }: { events: CelestialEvent[] })
       <div className="flex items-center gap-3 mb-2">
         <span className="section-title">Upcoming Celestial Events</span>
         <span className="h-px flex-1 bg-gradient-to-r from-neon-cyan/40 to-transparent" />
+        <OpenCalendarButton
+          mode="events"
+          className="shrink-0 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold border transition-colors hover:bg-neon-cyan/10"
+        >
+          <span aria-hidden>📅</span> Open calendar
+        </OpenCalendarButton>
       </div>
       <p className="text-sm text-ink-muted mb-6 max-w-2xl">
         Moon phases and seasons are computed from astronomical formulas. Eclipses are checked against NASA. Times are in IST.
@@ -52,7 +53,7 @@ export default function UpcomingEvents({ events }: { events: CelestialEvent[] })
                   className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold border"
                   style={{ color, borderColor: color, background: `rgb(var(${k.token}) / 0.08)` }}
                 >
-                  <span aria-hidden>{k.icon}</span>
+                  <span aria-hidden>{eventIcon(e)}</span>
                   {k.label}
                 </span>
                 <span className="text-[11px] font-mono text-ink-muted">{t.away}</span>
