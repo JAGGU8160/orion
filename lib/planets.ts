@@ -5,7 +5,7 @@
  * good to a few arcminutes: far better than the whole degrees shown. Nothing is looked up at run
  * time. Light-time and refraction are ignored (both well under a degree here).
  */
-import { AHMEDABAD, altitude, eclToEq, sunAltitude } from "./moon-gazing";
+import { AHMEDABAD, altitude, eclToEq, horizontal, sunAltitude } from "./moon-gazing";
 
 const rad = Math.PI / 180;
 const IST = 19_800_000;
@@ -64,6 +64,11 @@ export function planetRaDec(name: string, t: number): { ra: number; dec: number 
 export function planetAltitude(name: string, t: number, site = AHMEDABAD): number {
   const { ra, dec } = planetRaDec(name, t);
   return altitude(ra, dec, t / DAY + 2440587.5, site);
+}
+
+export function planetHorizontal(name: string, t: number, site = AHMEDABAD): { alt: number; az: number } {
+  const { ra, dec } = planetRaDec(name, t);
+  return horizontal(ra, dec, t / DAY + 2440587.5, site);
 }
 
 export interface VisiblePlanet {

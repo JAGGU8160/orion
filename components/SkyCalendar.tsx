@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { eventsInRange, type CelestialEvent } from "@/lib/events";
+import { eventsInRange, upcomingEvents, type CelestialEvent } from "@/lib/events";
 import { EVENT_KIND, eventIcon } from "@/lib/event-kinds";
 import { computeMoonPhase, type MoonPhase } from "@/lib/insights";
 import { moonElongation } from "@/lib/astro-math";
@@ -186,6 +186,14 @@ function CalendarModal({ initialMode, onClose }: { initialMode: Mode; onClose: (
     setYm({ y: ty, m: tm - 1 });
     setSelected(todayKey);
   };
+  // Jump to any date, in whichever month it falls (used by the "Coming up" list)
+  const pickDate = (key: string) => {
+    const [ky, km] = key.split("-").map(Number);
+    setPlaying(false);
+    setDir(ky * 12 + km - 1 >= y * 12 + m ? 1 : -1);
+    setYm({ y: ky, m: km - 1 });
+    setSelected(key);
+  };
   const pick = (d: number) => {
     setPlaying(false);
     setSelected(keyOf(y, m, d));
@@ -217,6 +225,9 @@ function CalendarModal({ initialMode, onClose }: { initialMode: Mode; onClose: (
   const selEvents = eventsByDay.get(selKey) ?? [];
   const monthEvents = events.filter((e) => eventDay(e).startsWith(`${y}-${pad(m + 1)}`));
   const keyPhases = moonDays.filter((d) => d.key);
+  // The next few events from today, whatever month is on screen
+  const upcoming = useMemo(() => upcomingEvents(new Date(), 7), []);
+  const onTodayMonth = y === ty && m === tm - 1;
   const gazing = useMemo(
     () => (mode === "moon" ? gazingForDate(y, m, selDay, selMoon.moon.illumination) : null),
     [mode, y, m, selDay, selMoon.moon.illumination]
@@ -413,7 +424,7 @@ function CalendarModal({ initialMode, onClose }: { initialMode: Mode; onClose: (
                   <span className="ml-auto">Phase at 12:00 IST</span>
                 </>
               ) : (
-                <span>Times in IST. Moon phases and seasons are computed; meteor showers follow the IMO calendar.</span>
+                <span>Times in IST. Moon phases and seasons are computed; meteor showers follow the IMO calendar; eclipses are from NASA tables, listed to the end of 2030.</span>
               )}
             </div>
           </div>
@@ -427,7 +438,10 @@ function CalendarModal({ initialMode, onClose }: { initialMode: Mode; onClose: (
                 keyPhases={keyPhases} onPickDay={pick} gazing={gazing}
               />
             ) : (
-              <EventsDetail y={y} m={m} day={selDay} events={selEvents} monthEvents={monthEvents} eventDay={eventDay} onPickDay={pick} />
+              <EventsDetail
+                y={y} m={m} day={selDay} events={selEvents} monthEvents={monthEvents} eventDay={eventDay} onPickDay={pick}
+                upcoming={upcoming} showUpcoming={onTodayMonth} isToday={selKey === todayKey} onPickDate={pickDate}
+              />
             )}
           </aside>
         </div>
@@ -596,16 +610,24 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
 // ─── Events detail ─────────────────────────────────────────────────────────
 
 function EventsDetail({
-  y, m, day, events, monthEvents, eventDay, onPickDay,
+  y, m, day, events, monthEvents, eventDay, onPickDay, upcoming, showUpcoming, isToday, onPickDate,
 }: {
   y: number; m: number; day: number; events: CelestialEvent[]; monthEvents: CelestialEvent[];
   eventDay: (e: CelestialEvent) => string; onPickDay: (d: number) => void;
+  upcoming: CelestialEvent[]; showUpcoming: boolean; isToday: boolean; onPickDate: (key: string) => void;
 }) {
   const dayOf = (e: CelestialEvent) => Number(eventDay(e).slice(8, 10));
+  // Nothing today: lead with the next event instead of an empty panel
+  const nextUp = events.length === 0 && isToday ? upcoming[0] : undefined;
+  if (nextUp) events = [nextUp];
+  // A lunar eclipse always shares its day with a full moon: show the rarer event first
+  else events = [...events].sort((a, b) => Number(b.kind === "eclipse") - Number(a.kind === "eclipse"));
+  const list = showUpcoming ? upcoming.filter((e) => e.id !== nextUp?.id) : monthEvents;
+  const dateOf = (e: CelestialEvent) => { const k = eventDay(e); return `${Number(k.slice(8, 10))} ${MONTHS[Number(k.slice(5, 7)) - 1].slice(0, 3)}${Number(k.slice(0, 4)) !== y ? ` ${k.slice(0, 4)}` : ""}`; };
   return (
-    <div className="flex flex-col gap-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
+    <div className="flex flex-col gap-3 lg:h-full lg:min-h-0 lg:overflow-y-auto">
       <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-        {day} {MONTHS[m]} {y}
+        {nextUp ? `Next up · ${dateOf(nextUp)}` : `${day} ${MONTHS[m]} ${y}`}
       </div>
 
       {events.length > 0 ? (
@@ -645,17 +667,17 @@ function EventsDetail({
       )}
 
       <div className="pt-3 border-t min-h-0" style={{ borderColor: "rgb(var(--bg-border))" }}>
-        <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted mb-1.5">This month</div>
-        {monthEvents.length === 0 ? (
+        <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted mb-1.5">{showUpcoming ? "Coming up" : "This month"}</div>
+        {list.length === 0 ? (
           <p className="text-sm text-ink-muted">Nothing listed this month.</p>
         ) : (
           <ul className="space-y-0.5">
-            {monthEvents.slice(0, 7).map((e) => (
+            {list.slice(0, 7).map((e) => (
               <li key={e.id}>
-                <button onClick={() => onPickDay(dayOf(e))} className="w-full flex items-center gap-2 text-sm text-left text-ink rounded-lg px-1.5 py-1 transition-colors hover:bg-bg-border/50">
+                <button onClick={() => (showUpcoming ? onPickDate(eventDay(e)) : onPickDay(dayOf(e)))} className="w-full flex items-center gap-2 text-sm text-left text-ink rounded-lg px-1.5 py-1 transition-colors hover:bg-bg-border/50">
                   <span aria-hidden>{eventIcon(e)}</span>
                   <span className="font-medium truncate">{shortTitle(e)}</span>
-                  <span className="ml-auto text-ink-muted tabular-nums shrink-0">{dayOf(e)} {MONTHS[m].slice(0, 3)}</span>
+                  <span className="ml-auto text-ink-muted tabular-nums shrink-0">{dateOf(e)}</span>
                 </button>
               </li>
             ))}

@@ -18,7 +18,6 @@ import DaytimeSky from "@/components/DaytimeSky";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import ApodSection from "@/components/ApodSection";
-import UpcomingEvents from "@/components/UpcomingEvents";
 import { LiveNewsProvider, LiveTopStories, LiveLatestNews, NewStoriesPill } from "@/components/LiveNews";
 import Footer from "@/components/Footer";
 import { SkyCalendarProvider } from "@/components/SkyCalendar";
@@ -45,7 +44,7 @@ export default async function Home() {
     );
   }
 
-  const events = upcomingEvents(new Date(), 8);
+  const events = upcomingEvents(new Date(), 1);
 
   return (
     <SkyCalendarProvider>
@@ -86,11 +85,6 @@ export default async function Home() {
           <ApodSection apod={data.apod} />
         </section>
       )}
-
-      {/* 4: Upcoming celestial events */}
-      <section id="events" className="section-stripe py-10 md:py-14">
-        <UpcomingEvents events={events} />
-      </section>
 
       {/* 5: Latest astronomy news */}
       <section id="feed" className="py-10 md:py-14">

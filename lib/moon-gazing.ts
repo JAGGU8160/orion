@@ -28,6 +28,14 @@ export function altitude(raDeg: number, decDeg: number, JD: number, site = AHMED
   return Math.asin(Math.max(-1, Math.min(1, sinh))) / rad;
 }
 
+/** Altitude and azimuth (from north, through east) in degrees. */
+export function horizontal(raDeg: number, decDeg: number, JD: number, site = AHMEDABAD): { alt: number; az: number } {
+  const H = (gmst(JD) + site.lon - raDeg) * rad;
+  const lat = site.lat * rad, dec = decDeg * rad;
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(lat) - Math.tan(dec) * Math.cos(lat)) / rad + 180;
+  return { alt: altitude(raDeg, decDeg, JD, site), az: norm360(az) };
+}
+
 export function eclToEq(lonDeg: number, latDeg: number, T: number): { ra: number; dec: number } {
   const eps = (23.439291 - 0.0130042 * T) * rad;
   const l = lonDeg * rad, b = latDeg * rad;
@@ -41,7 +49,7 @@ const s = (d: number) => Math.sin(d * rad);
 const c = (d: number) => Math.cos(d * rad);
 
 /** Topocentric altitude of the Moon's centre in degrees, and the altitude at which its upper limb rises or sets. */
-export function moonPosition(t: number): { alt: number; horizon: number } {
+function moonEq(t: number): { ra: number; dec: number; par: number; JD: number } {
   const JD = jd(t);
   const T = (JD - 2451545) / 36525;
   const lon =
@@ -55,22 +63,42 @@ export function moonPosition(t: number): { alt: number; horizon: number } {
   const par =
     0.9508 + 0.0518 * c(135.0 + 477198.87 * T) + 0.0095 * c(259.3 - 413335.36 * T) +
     0.0078 * c(235.7 + 890534.22 * T) + 0.0028 * c(269.9 + 954397.74 * T);
-  const { ra, dec } = eclToEq(lon, lat, T);
+  return { ...eclToEq(lon, lat, T), par, JD };
+}
+
+/** Topocentric altitude and azimuth of the Moon's centre, in degrees. */
+export function moonHorizontal(t: number): { alt: number; az: number } {
+  const m = moonEq(t);
+  const h = horizontal(m.ra, m.dec, m.JD);
+  return { alt: h.alt - m.par * Math.cos(h.alt * rad), az: h.az };
+}
+
+export function moonPosition(t: number): { alt: number; horizon: number } {
+  const { ra, dec, par, JD } = moonEq(t);
   const geo = altitude(ra, dec, JD);
   const topo = geo - par * Math.cos(geo * rad);
   // upper limb on the horizon: 34' refraction plus the semi-diameter (0.2725 x parallax)
   return { alt: topo, horizon: -(0.5667 + 0.2725 * par) };
 }
 
-export function sunAltitude(t: number): number {
+function sunEq(t: number): { ra: number; dec: number; JD: number } {
   const JD = jd(t);
   const n = JD - 2451545;
   const L = norm360(280.46 + 0.9856474 * n);
   const g = norm360(357.528 + 0.9856003 * n);
   const lam = L + 1.915 * s(g) + 0.02 * s(2 * g);
   const T = n / 36525;
-  const { ra, dec } = eclToEq(lam, 0, T);
+  return { ...eclToEq(lam, 0, T), JD };
+}
+
+export function sunAltitude(t: number): number {
+  const { ra, dec, JD } = sunEq(t);
   return altitude(ra, dec, JD);
+}
+
+export function sunHorizontal(t: number): { alt: number; az: number } {
+  const { ra, dec, JD } = sunEq(t);
+  return horizontal(ra, dec, JD);
 }
 
 function bisect(pred: (t: number) => boolean, falseT: number, trueT: number): number {

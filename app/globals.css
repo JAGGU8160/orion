@@ -11,6 +11,12 @@
 
   /* Surfaces */
   --bg: 5 6 15;
+  /* Hero scene: land and figure colours (night) */
+  --hero-hill-far: #1b2552;
+  --hero-hill-mid: #121a3f;
+  --hero-ground: #070b1e;
+  --hero-figure: #04071a;
+  --hero-rim: rgba(150, 180, 255, 0.65);
   --bg-deep: 10 14 39;
   --bg-card: 15 20 48;
   --bg-border: 30 37 80;
@@ -69,6 +75,12 @@
 
   /* Surfaces */
   --bg: 248 250 252;       /* #F8FAFC slate-50 — page */
+  /* Hero scene (day): soft blue-grey hills, dark-slate foreground */
+  --hero-hill-far: #a8c3e2;
+  --hero-hill-mid: #7d9bbf;
+  --hero-ground: #1e293b;
+  --hero-figure: #1e293b;
+  --hero-rim: rgba(255, 255, 255, 0);
   --bg-deep: 241 245 249;  /* #F1F5F9 slate-100 — section stripe */
   --bg-card: 255 255 255;  /* #FFFFFF — cards */
   --bg-border: 226 232 240; /* #E2E8F0 slate-200 */
@@ -751,4 +763,85 @@ section[id] { scroll-margin-top: 96px; }
 /* decade anchor: clear sticky nav (68px) + scrubber (~74px) */
 [id^="dec-"] {
   scroll-margin-top: 180px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   HERO SCENE (components/HeroScene.tsx, HeroSection.tsx)
+   Night and day layers cross-fade with the site theme.
+   ════════════════════════════════════════════════════════════ */
+.hero-night, .hero-day { transition: opacity 0.8s ease; }
+.hero-day { opacity: 0; }
+button.hero-day { pointer-events: none; }
+[data-theme="light"] .hero-night { opacity: 0; }
+[data-theme="light"] .hero-day { opacity: 1; }
+[data-theme="light"] button.hero-day { pointer-events: auto; }
+
+.hero-land, .hero-land path, .hero-land circle, .hero-land rect { transition: fill 0.8s ease, stroke 0.8s ease, background 0.8s ease; }
+.hero-figures { filter: drop-shadow(0 0 1.6px var(--hero-rim)) drop-shadow(0 -1px 2.5px var(--hero-rim)); }
+
+.hero-twinkle { animation: hero-twinkle 3.6s ease-in-out infinite; }
+.hero-nebula { animation: hero-nebula 18s ease-in-out infinite; filter: blur(8px); }
+.hero-cloud { left: -220px; animation: hero-drift linear infinite; }
+@keyframes hero-twinkle { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes hero-nebula { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes hero-drift { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 260px)); } }
+
+.hero-sun {
+  background: radial-gradient(circle at 40% 38%, #fff6c9 0%, #ffd866 55%, #ffb938 100%);
+  box-shadow: 0 0 0 8px rgba(255, 221, 120, 0.22), 0 0 46px 14px rgba(255, 214, 102, 0.55);
+}
+.hero-moon { filter: drop-shadow(0 0 10px rgba(210, 222, 255, 0.55)); transition: opacity 0.8s ease; }
+[data-theme="light"] .hero-moon { opacity: 0.75; filter: none; }
+.hero-planet { box-shadow: 0 0 10px 2px currentColor; transition: background 0.8s ease, box-shadow 0.8s ease, opacity 0.8s ease; }
+[data-theme="light"] .hero-planet {
+  background: transparent !important;
+  box-shadow: 0 0 0 1.5px rgba(30, 41, 59, 0.75);
+  opacity: 0.8;
+}
+.hero-body-label { color: rgba(226, 233, 255, 0.92); text-shadow: 0 1px 3px rgba(4, 7, 26, 0.9); transition: color 0.8s ease; }
+[data-theme="light"] .hero-body-label { color: #1e293b; text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8); }
+.hero-compass { color: rgba(190, 205, 245, 0.6); transition: color 0.8s ease; }
+[data-theme="light"] .hero-compass { color: rgba(30, 41, 59, 0.55); }
+
+/* Sky Tonight as a glass panel over the scene */
+.hero-glass {
+  background: rgb(2 6 23 / 0.6);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.7);
+  transition: background 0.8s ease, border-color 0.8s ease;
+}
+[data-theme="light"] .hero-glass {
+  background: rgb(255 255 255 / 0.75);
+  border-color: rgb(255 255 255 / 0.8);
+  box-shadow: 0 18px 50px -24px rgba(15, 23, 42, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-twinkle, .hero-nebula, .hero-cloud { animation: none; }
+  .hero-twinkle { opacity: 0.85; }
+  .hero-cloud:nth-child(1) { left: 8%; }
+  .hero-cloud:nth-child(2) { left: 46%; }
+  .hero-cloud:nth-child(3) { left: 68%; }
+  .hero-cloud:nth-child(4) { left: 26%; }
+  .hero-night, .hero-day, .hero-land, .hero-land path, .hero-glass { transition: none; }
+}
+
+/* Sky Tonight must fit inside the one-screen hero: tighten it as the screen gets shorter */
+@media (min-width: 768px) and (max-height: 820px) {
+  .hero-card { padding: 1.1rem 1.25rem; }
+  .hero-card .hc-head { margin-bottom: 0.75rem; }
+  .hero-card .hc-moon { width: 84px; height: 84px; }
+  .hero-card .hc-sec { margin-top: 0.85rem; }
+  .hero-card .hc-rule { padding-top: 0.85rem; }
+}
+@media (min-width: 768px) and (max-height: 690px) {
+  .hero-card { padding: 0.85rem 1.1rem; }
+  .hero-card .hc-head { margin-bottom: 0.4rem; }
+  .hero-card .hc-moon { width: 64px; height: 64px; }
+  .hero-card .hc-sec { margin-top: 0.6rem; }
+  .hero-card .hc-rule { padding-top: 0.6rem; }
+  .hero-card .hc-reason { display: none; }
+  .hero-card dl > div { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 }

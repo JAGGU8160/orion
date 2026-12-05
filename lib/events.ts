@@ -6,10 +6,12 @@
  *    ch. 49 and ch. 27) and checked against known dates in scripts/test-events.ts.
  *  - Meteor showers use the long-established annual peak dates and typical ZHR from the
  *    International Meteor Organization; Moon interference at the peak is computed.
- *  - Eclipses are a short hand-verified list (NASA / Wikipedia). Only events whose dates and
- *    regions were verified are listed; visibility from a given city is never claimed.
+ *  - Eclipses are hand-entered lists taken from NASA tables (solar and lunar, to the end of 2030).
+ *    Solar eclipse visibility from a given city is never claimed; for lunar eclipses the Moon's
+ *    altitude over Ahmedabad at greatest eclipse is computed.
  */
 import { moonPhases, seasonMoment, moonIllumination, SEASON_NAMES } from "./astro-math";
+import { moonHorizontal } from "./moon-gazing";
 
 export type EventKind = "moon" | "meteor" | "season" | "eclipse";
 
@@ -55,13 +57,17 @@ export const METEOR_SHOWERS: ShowerDef[] = [
 interface EclipseDef {
   date: string; // ISO date (UTC)
   title: string;
-  kind: "total" | "annular";
+  kind: "total" | "annular" | "partial" | "penumbral";
+  /** Lunar eclipses only: time of greatest eclipse from NASA's table (Terrestrial Time, about 70 s ahead of UTC) */
+  greatest?: string;
   regions: string;
   source: string;
   sourceUrl: string;
 }
 
 const NASA_ECLIPSES = "https://science.nasa.gov/eclipses/future-eclipses/";
+const NASA_SOLAR_TABLE = "https://eclipse.gsfc.nasa.gov/SEdecade/SEdecade2021.html";
+const NASA_LUNAR_TABLE = "https://eclipse.gsfc.nasa.gov/LEdecade/LEdecade2021.html";
 export const ECLIPSES: EclipseDef[] = [
   {
     date: "2027-02-06",
@@ -83,7 +89,7 @@ export const ECLIPSES: EclipseDef[] = [
     date: "2028-01-26",
     title: "Annular solar eclipse",
     kind: "annular",
-    regions: "Check the NASA eclipse page for the path of annularity.",
+    regions: "Annularity crosses Ecuador, Peru, Brazil, Suriname, Spain and Portugal. A partial eclipse is seen from eastern North America, Central and South America, western Europe and north-west Africa.",
     source: "NASA / Wikipedia",
     sourceUrl: "https://en.wikipedia.org/wiki/Solar_eclipse_of_January_26,_2028",
   },
@@ -95,7 +101,32 @@ export const ECLIPSES: EclipseDef[] = [
     source: "NASA / Wikipedia",
     sourceUrl: "https://en.wikipedia.org/wiki/Solar_eclipse_of_July_22,_2028",
   },
+  { date: "2029-01-14", title: "Partial solar eclipse", kind: "partial", regions: "A partial eclipse seen from North America and Central America.", source: "NASA eclipse tables", sourceUrl: NASA_SOLAR_TABLE },
+  { date: "2029-06-12", title: "Partial solar eclipse", kind: "partial", regions: "A partial eclipse seen from the Arctic, Scandinavia, Alaska, northern Asia and northern Canada.", source: "NASA eclipse tables", sourceUrl: NASA_SOLAR_TABLE },
+  { date: "2029-07-11", title: "Partial solar eclipse", kind: "partial", regions: "A partial eclipse seen from southern Chile and southern Argentina.", source: "NASA eclipse tables", sourceUrl: NASA_SOLAR_TABLE },
+  { date: "2029-12-05", title: "Partial solar eclipse", kind: "partial", regions: "A partial eclipse seen from southern Argentina, southern Chile and Antarctica.", source: "NASA eclipse tables", sourceUrl: NASA_SOLAR_TABLE },
+  { date: "2030-06-01", title: "Annular solar eclipse", kind: "annular", regions: "Annularity crosses Algeria, Tunisia, Greece, Turkey, Russia, northern China and Japan. A partial eclipse is seen from Europe, northern Africa, the Middle East, Asia, the Arctic and Alaska.", source: "NASA eclipse tables", sourceUrl: NASA_SOLAR_TABLE },
+  { date: "2030-11-25", title: "Total solar eclipse", kind: "total", regions: "Totality crosses Botswana, South Africa and Australia. A partial eclipse is seen from southern Africa, the southern Indian Ocean, the East Indies, Australia and Antarctica.", source: "NASA eclipse tables", sourceUrl: NASA_SOLAR_TABLE },
 ];
+
+/**
+ * Lunar eclipses, 2027 to 2030, from NASA's "Lunar Eclipses: 2021 - 2030" table.
+ * Whether Ahmedabad can see each one is computed from the Moon's altitude at greatest eclipse.
+ */
+export const LUNAR_ECLIPSES: EclipseDef[] = [
+  { date: "2027-02-20", greatest: "23:14:06", title: "Penumbral lunar eclipse", kind: "penumbral", regions: "the Americas, Europe, Africa and Asia", source: "NASA eclipse tables", sourceUrl: NASA_LUNAR_TABLE },
+  { date: "2027-07-18", greatest: "16:04:09", title: "Penumbral lunar eclipse", kind: "penumbral", regions: "eastern Africa, Asia, Australia and the Pacific", source: "NASA eclipse tables", sourceUrl: NASA_LUNAR_TABLE },
+  { date: "2027-08-17", greatest: "07:14:59", title: "Penumbral lunar eclipse", kind: "penumbral", regions: "the Pacific and the Americas", source: "NASA eclipse tables", sourceUrl: NASA_LUNAR_TABLE },
+  { date: "2028-01-12", greatest: "04:14:13", title: "Partial lunar eclipse", kind: "partial", regions: "the Americas, Europe and Africa", source: "NASA eclipse tables", sourceUrl: NASA_LUNAR_TABLE },
+  { date: "2028-07-06", greatest: "18:20:57", title: "Partial lunar eclipse", kind: "partial", regions: "Europe, Africa, Asia and Australia", source: "NASA eclipse tables", sourceUrl: NASA_LUNAR_TABLE },
+  { date: "2028-12-31", greatest: "16:53:15", title: "Total lunar eclipse", kind: "total", regions: "Europe, Africa, Asia, Australia and the Pacific", source: "NASA eclipse tables", sourceUrl: NASA_LUNAR_TABLE },
+  { date: "2029-06-26", greatest: "03:23:22", title: "Total lunar eclipse", kind: "total", regions: "the Americas, Europe, Africa and the Middle East", source: "NASA eclipse tables", sourceUrl: NASA_LUNAR_TABLE },
+  { date: "2029-12-20", greatest: "22:43:12", title: "Total lunar eclipse", kind: "total", regions: "the Americas, Europe, Africa and Asia", source: "NASA eclipse tables", sourceUrl: NASA_LUNAR_TABLE },
+  { date: "2030-06-15", greatest: "18:34:34", title: "Partial lunar eclipse", kind: "partial", regions: "Europe, Africa, Asia and Australia", source: "NASA eclipse tables", sourceUrl: NASA_LUNAR_TABLE },
+  { date: "2030-12-09", greatest: "22:28:51", title: "Penumbral lunar eclipse", kind: "penumbral", regions: "the Americas, Europe, Africa and Asia", source: "NASA eclipse tables", sourceUrl: NASA_LUNAR_TABLE },
+];
+/** The eclipse lists end here; after this date the calendar shows none until more are added. */
+export const ECLIPSES_KNOWN_UNTIL = "2030-12-31";
 
 const FULL_MOON_NAMES = [
   "Wolf Moon", "Snow Moon", "Worm Moon", "Pink Moon", "Flower Moon", "Strawberry Moon",
@@ -181,6 +212,48 @@ function showerEvent(s: ShowerDef, yr: number): CelestialEvent {
   };
 }
 
+/** Instant of greatest eclipse (UTC) for a lunar eclipse; NASA's time is Terrestrial Time. */
+const TT_MINUS_UTC = 70_000;
+function eclipseMoment(e: EclipseDef): Date {
+  return e.greatest ? new Date(Date.parse(`${e.date}T${e.greatest}Z`) - TT_MINUS_UTC) : new Date(e.date + "T00:00:00Z");
+}
+
+function lunarEclipseEvent(e: EclipseDef): CelestialEvent {
+  const at = eclipseMoment(e);
+  const alt = Math.round(moonHorizontal(at.getTime()).alt);
+  const ist = at.toLocaleString("en-IN", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  const what =
+    e.kind === "total" ? "The whole Moon passes through Earth's dark inner shadow and turns coppery red."
+    : e.kind === "partial" ? "Part of the Moon passes through Earth's dark inner shadow, as if a bite were taken out of it."
+    : "The Moon passes through Earth's faint outer shadow only; the dimming is slight and easy to miss.";
+  return {
+    id: "lunar-eclipse-" + e.date,
+    kind: "eclipse",
+    title: e.title,
+    date: at.toISOString(),
+    precision: "minute",
+    summary: `${what} Greatest eclipse is about ${ist} IST. NASA lists it as visible from ${e.regions}.`,
+    visibility:
+      alt >= 5 ? `From Ahmedabad the Moon is about ${alt}° above the horizon at greatest eclipse, so it can be seen if the sky is clear.`
+      : alt >= -5 ? "From Ahmedabad the Moon is right at the horizon at greatest eclipse; at best a part of it is seen low down."
+      : "From Ahmedabad the Moon is below the horizon at greatest eclipse, so little or none of it is visible.",
+    tip: e.kind === "penumbral"
+      ? "Safe to watch with the naked eye. Look for a soft grey shading on one side of the Moon near greatest eclipse."
+      : "Safe to watch with the naked eye; binoculars show the colour well. The whole event lasts a few hours around the time given.",
+    source: e.source,
+    sourceUrl: e.sourceUrl,
+  };
+}
+
+const ALL_ECLIPSES: { at: Date; make: () => CelestialEvent }[] = [];
+function allEclipses() {
+  if (!ALL_ECLIPSES.length) {
+    for (const e of ECLIPSES) ALL_ECLIPSES.push({ at: eclipseMoment(e), make: () => eclipseEvent(e) });
+    for (const e of LUNAR_ECLIPSES) ALL_ECLIPSES.push({ at: eclipseMoment(e), make: () => lunarEclipseEvent(e) });
+  }
+  return ALL_ECLIPSES;
+}
+
 function eclipseEvent(e: EclipseDef): CelestialEvent {
   return {
     id: "eclipse-" + e.date,
@@ -212,9 +285,8 @@ export function eventsInRange(from: Date, to: Date): CelestialEvent[] {
       if (peak >= from && peak <= to) out.push(showerEvent(s, yr));
     }
   }
-  for (const e of ECLIPSES) {
-    const d = new Date(e.date + "T00:00:00Z");
-    if (d >= from && d <= to) out.push(eclipseEvent(e));
+  for (const e of allEclipses()) {
+    if (e.at >= from && e.at <= to) out.push(e.make());
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -259,10 +331,10 @@ export function upcomingEvents(now = new Date(), limit = 8): CelestialEvent[] {
   events.push(...showers.slice(0, 2));
 
   // Eclipses
-  for (const e of ECLIPSES) {
-    const d = new Date(e.date + "T00:00:00Z");
+  for (const e of allEclipses()) {
+    const d = e.at;
     if (d.getTime() + 86_400_000 > now.getTime() && d.getTime() < now.getTime() + 450 * 86_400_000) {
-      events.push(eclipseEvent(e));
+      events.push(e.make());
     }
   }
 
