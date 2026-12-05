@@ -6,12 +6,12 @@ import {
   computeObservationQuality,
   computeSpacePulse,
   extractViewingTime,
-  extractVisiblePlanets,
   parseAsteroid,
   readingTime,
   storyExcitement,
   trendingTopics
 } from "./insights";
+import { planetsTonight } from "./planets";
 
 function inferIssCount(text: string): number {
   const m =
@@ -81,9 +81,8 @@ export function buildDigest(snap: Snapshot): DigestBuckets {
   const featuredLocalSky = Date.now() - skyTs < 20 * 3_600_000 ? localSky[0] : undefined;
   const hasLocalSky = !!featuredLocalSky;
   const observationQuality = computeObservationQuality(moon, hasLocalSky);
-  const visiblePlanets = featuredLocalSky
-    ? extractVisiblePlanets(featuredLocalSky.aiSummary + " " + featuredLocalSky.localNote)
-    : [];
+  // Computed from orbital elements (lib/planets.ts); no longer parsed from the sheet's note
+  const visiblePlanets = planetsTonight();
   const viewingTime = featuredLocalSky
     ? extractViewingTime(featuredLocalSky.localNote + " " + featuredLocalSky.aiSummary)
     : null;

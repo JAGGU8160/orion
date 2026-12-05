@@ -32,7 +32,7 @@ export default function HeroSection({
   storyCount: number;
   moon: MoonPhase;
   observationQuality: { score: number; reason: string };
-  visiblePlanets: { name: string; altitude: number }[];
+  visiblePlanets: { name: string; altitude: number; bestTime?: string }[];
   viewingTime: string | null;
   nextEvent: CelestialEvent | null;
 }) {
@@ -178,7 +178,7 @@ export default function HeroSection({
 
             <div className="mt-6 pt-5 border-t border-bg-border flex-1">
               <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-ink-muted mb-2.5">
-                Planets above the horizon
+                Planets tonight · highest in the dark
               </div>
               {visiblePlanets.length > 0 ? (
                 <ul className="flex flex-wrap gap-x-5 gap-y-2">
@@ -186,12 +186,12 @@ export default function HeroSection({
                     <li key={p.name} className="flex items-center gap-1.5 text-sm text-ink">
                       <span className="font-mono" style={{ color: "rgb(var(--neon-cyan))" }}>{PLANET_GLYPH[p.name] || "✦"}</span>
                       <span>{p.name}</span>
-                      <span className="font-mono text-ink-muted tabular-nums text-xs">{p.altitude}°</span>
+                      <span className="font-mono text-ink-muted tabular-nums text-xs">{p.altitude}°{p.bestTime ? ` · ${p.bestTime}` : ""}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-ink-muted">Tonight&apos;s planet positions are not available right now.</p>
+                <p className="text-sm text-ink-muted">No bright planet climbs well above the horizon in the dark tonight.</p>
               )}
               {viewingTime && (
                 <p className="mt-3 text-sm text-ink-muted">

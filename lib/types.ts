@@ -58,7 +58,8 @@ export interface DigestBuckets {
   pulse: SpacePulse;
   moon: MoonPhase;
   observationQuality: { score: number; reason: string };
-  visiblePlanets: { name: string; altitude: number }[];
+  /** Planets well placed in tonight's dark sky: peak altitude (deg) and when (IST) */
+  visiblePlanets: { name: string; altitude: number; bestTime?: string }[];
   viewingTime: string | null;
   issCrewCount: number;
   trending: TrendingTopic[];

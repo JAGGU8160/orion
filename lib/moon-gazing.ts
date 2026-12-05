@@ -22,13 +22,13 @@ function gmst(JD: number): number {
   return norm360(280.46061837 + 360.98564736629 * (JD - 2451545) + 0.000387933 * T * T);
 }
 
-function altitude(raDeg: number, decDeg: number, JD: number, site = AHMEDABAD): number {
+export function altitude(raDeg: number, decDeg: number, JD: number, site = AHMEDABAD): number {
   const H = (gmst(JD) + site.lon - raDeg) * rad;
   const sinh = Math.sin(site.lat * rad) * Math.sin(decDeg * rad) + Math.cos(site.lat * rad) * Math.cos(decDeg * rad) * Math.cos(H);
   return Math.asin(Math.max(-1, Math.min(1, sinh))) / rad;
 }
 
-function eclToEq(lonDeg: number, latDeg: number, T: number): { ra: number; dec: number } {
+export function eclToEq(lonDeg: number, latDeg: number, T: number): { ra: number; dec: number } {
   const eps = (23.439291 - 0.0130042 * T) * rad;
   const l = lonDeg * rad, b = latDeg * rad;
   const x = Math.cos(b) * Math.cos(l);
