@@ -262,13 +262,13 @@ export default function AstroArchive() {
     <div className="relative z-10" id="an-hero">
 
       {/* Hero section */}
-      <header style={{ maxWidth: 1080, margin: "80px auto 0", padding: "0 28px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <header className="a-hero" style={{ maxWidth: 1080, margin: "80px auto 0", padding: "0 28px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
         <h1 style={{ fontSize: "clamp(36px,5.4vw,64px)", lineHeight: 1.02, letterSpacing: "-.04em", fontWeight: 700, margin: "20px 0 16px", maxWidth: "17ch", color: S.ink }}>
           Two centuries of looking{" "}
           <em style={{ fontStyle: "normal", background: `linear-gradient(96deg,${S.accent},#9b7bff 45%,${S.accent2})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>up</em>
           , in one scroll.
         </h1>
-        <p style={{ fontSize: 16, color: S.muted, lineHeight: 1.55, maxWidth: "58ch", margin: "0 auto 28px" }}>
+        <p className="a-hero-p" style={{ fontSize: 16, color: S.muted, lineHeight: 1.55, maxWidth: "58ch", margin: "0 auto 28px" }}>
           From the first asteroid found on New Year&apos;s night, 1801, to the deepest galaxies seen by Webb — search, filter and travel the timeline of how we came to know the cosmos.
         </p>
 
@@ -315,7 +315,7 @@ export default function AstroArchive() {
         </div>
 
         {/* Quick search chips */}
-        <div style={{ marginTop: 18, display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+        <div className="a-quick" style={{ marginTop: 18, display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
           {QUICK_CHIPS.map(q => (
             <button key={q} onClick={() => upd("text", q)}
               style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "monospace", fontSize: 11, letterSpacing: ".06em", color: S.muted, padding: "7px 12px", border: `1px solid ${S.border}`, borderRadius: 999, background: S.surfaceA, cursor: "pointer", textTransform: "uppercase", transition: "all .15s" }}
@@ -329,10 +329,10 @@ export default function AstroArchive() {
         {/* Animated stats */}
         <div ref={statsRef} className="astro-stats" style={{ marginTop: 48, display: "grid", gridTemplateColumns: "repeat(4,1fr)", width: "100%", maxWidth: 760, borderTop: `1px solid ${S.border}`, borderBottom: `1px solid ${S.border}` }}>
           {[
-            { n: ASTRO_NEWS.length, unit: "",   label: "Milestones"       },
-            { n: MILESTONES.length, unit: "",   label: "Major milestones" },
-            { n: 225,               unit: "yr", label: "Years covered"    },
-            { n: 8,                 unit: "",   label: "Topics tracked"   },
+            { n: ASTRO_NEWS.length, unit: "",   label: "Moments"    },
+            { n: MILESTONES.length, unit: "",   label: "Milestones" },
+            { n: 225,               unit: "yr", label: "Years"      },
+            { n: 8,                 unit: "",   label: "Topics"     },
           ].map((s, i) => <CountStat key={i} n={s.n} unit={s.unit} label={s.label} visible={statVis} idx={i} />)}
         </div>
       </header>
@@ -352,8 +352,8 @@ export default function AstroArchive() {
               const on = f[t.k] as boolean;
               return (
                 <div key={t.k} onClick={() => upd(t.k, !on)}
-                  style={{ display: "flex", flexDirection: "column", gap: 7, padding: "9px 11px", borderRadius: 10, cursor: "pointer", background: on ? `${S.accent}18` : S.surface, border: `1px solid ${on ? S.accent : S.border}`, transition: "all .15s" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: on ? S.ink : S.muted, fontWeight: 500 }}>
+                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 7, padding: "10px 12px", borderRadius: 10, cursor: "pointer", background: on ? "rgb(var(--neon-cyan) / 0.1)" : S.surface, border: `1px solid ${on ? S.accent : S.border}`, transition: "all .15s" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: on ? S.ink : S.muted, fontWeight: 500 }}>
                     <span style={{ color: S.gold }}>{t.icon}</span>
                     {t.label}
                   </div>
@@ -451,10 +451,11 @@ export default function AstroArchive() {
         <div ref={feedRef} style={{ minWidth: 0 }}>
 
           {/* Scrubber */}
-          <div style={{ position: "sticky", top: 68, zIndex: 30, marginBottom: 6, marginTop: 12, background: `${S.surface}cc`, border: `1px solid ${S.border}`, borderRadius: 14, padding: "12px 16px", backdropFilter: "blur(12px)", boxShadow: S.shadow }}>
-            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, marginBottom: 11, flexWrap: "wrap" }}>
+          <div className="a-scrub" style={{ position: "sticky", top: 68, zIndex: 30, marginBottom: 6, marginTop: 12, background: "rgb(var(--bg-card) / 0.94)", border: `1px solid ${S.border}`, borderRadius: 14, padding: "12px 16px", backdropFilter: "blur(12px)", boxShadow: S.shadow }}>
+            <div className="a-scrub-head" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, marginBottom: 11, flexWrap: "wrap" }}>
               <div style={{ fontSize: 14, color: S.muted }}>
-                <b style={{ color: S.ink, fontWeight: 600 }}>{filtered.length.toLocaleString()}</b> moments · {filtered.filter(e => e.milestone).length} milestones
+                <b style={{ color: S.ink, fontWeight: 600 }}>{filtered.length.toLocaleString()}</b> moments<span className="a-scrub-ms"> · {filtered.filter(e => e.milestone).length} milestones</span>
+                {filtered.length > 0 && <span className="a-scrub-now">{activeDec}s</span>}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "monospace", fontSize: 11, color: S.dim, letterSpacing: ".08em", textTransform: "uppercase" }}>
                 Sort
@@ -466,7 +467,7 @@ export default function AstroArchive() {
                 ))}
               </div>
             </div>
-            <div className="astro-scrubber-ticks" style={{ position: "relative", height: 36 }}>
+            <div className="astro-scrubber-ticks" style={{ position: "relative", height: 36, margin: "0 10px" }}>
               <div style={{ position: "absolute", top: 22, left: 0, right: 0, height: 2, background: S.surface2, borderRadius: 2 }} />
               <div style={{ position: "absolute", top: 22, left: 0, width: `${progPct}%`, height: 2, background: `linear-gradient(90deg,${S.accent},${S.accent2})`, borderRadius: 2, transition: "width .15s", zIndex: 1 }} />
               {DECADES.map(d => {
@@ -475,14 +476,17 @@ export default function AstroArchive() {
                 const barH = cnt > 0 ? Math.round(6 + (cnt / maxDC) * 16) : 2;
                 const isAct = activeDec === d && cnt > 0;
                 return (
-                  <div key={d} title={`${d}s: ${cnt}`}
+                  <div key={d} className="a-tick" title={`${d}s: ${cnt}`}
                     onClick={() => {
                       const head = document.getElementById(`dec-${d}`);
                       if (head) window.scrollTo({ top: head.getBoundingClientRect().top + window.scrollY - 150, behavior: "smooth" });
                     }}
                     style={{ position: "absolute", left: `${pct}%`, top: 0, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, cursor: cnt > 0 ? "pointer" : "default", userSelect: "none" }}>
                     <div style={{ width: isAct ? 4 : 3, height: barH, background: isAct ? S.accent : cnt > 0 ? S.muted : S.border, borderRadius: 3, marginTop: 22 - barH, opacity: cnt > 0 ? (isAct ? 1 : 0.55) : 0.2, transition: "all .25s" }} />
-                    <span style={{ fontFamily: "monospace", fontSize: 9, color: isAct ? S.accent : S.dim, fontWeight: isAct ? 700 : 400, transition: "all .25s" }}>{String(d).slice(2)}s</span>
+                    <span className={`a-tick-lbl${d % 50 === 0 ? " major" : ""}`} style={{ fontFamily: "monospace", fontSize: 9, color: isAct ? S.accent : S.dim, fontWeight: isAct ? 700 : 400, transition: "all .25s" }}>
+                      <span className="a-tick-short">{String(d).slice(2)}s</span>
+                      <span className="a-tick-full">{d}</span>
+                    </span>
                   </div>
                 );
               })}
@@ -514,11 +518,11 @@ export default function AstroArchive() {
           {/* Timeline groups */}
           {groups.map(({ decade, entries }, gi) => (
             <div key={decade} id={`dec-${decade}`}>
-              <div style={{ display: "flex", alignItems: "center", gap: 16, margin: `${gi === 0 ? "4px" : "30px"} 0 18px`, paddingLeft: 4 }}>
-                <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-.03em", color: S.ink, fontVariantNumeric: "tabular-nums" }}>{decade}s</span>
+              <div className="a-dec-head" style={{ display: "flex", alignItems: "center", gap: 16, margin: `${gi === 0 ? "4px" : "30px"} 0 18px`, paddingLeft: 4 }}>
+                <span className="a-dec-year" style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-.03em", color: S.ink, fontVariantNumeric: "tabular-nums" }}>{decade}s</span>
                 <span style={{ fontFamily: "monospace", fontSize: 10.5, letterSpacing: ".16em", textTransform: "uppercase", padding: "4px 10px", borderRadius: 999, border: `1px solid ${S.border2}`, color: S.muted, whiteSpace: "nowrap" }}>{eraOf(decade)}</span>
                 <div style={{ flex: 1, height: 1, background: `linear-gradient(90deg,${S.border2},transparent)` }} />
-                <span style={{ fontFamily: "monospace", fontSize: 11, color: S.dim }}>{decadeCounts[decade]} moments</span>
+                <span style={{ fontFamily: "monospace", fontSize: 11, color: S.dim }}>{decadeCounts[decade]} {decadeCounts[decade] === 1 ? "moment" : "moments"}</span>
               </div>
               {entries.map((entry, i) => (
                 <EntryRow key={entry.id} entry={entry} isLast={i === entries.length - 1}
@@ -590,12 +594,12 @@ function CountStat({ n, unit, label, visible, idx }: { n: number; unit: string; 
     requestAnimationFrame(tick);
   }, [visible, n, idx]);
   return (
-    <div style={{ padding: "16px 12px", textAlign: "left", borderRight: `1px solid ${S.border}` }}>
-      <div style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-.02em", fontVariantNumeric: "tabular-nums", color: S.ink }}>
+    <div className="a-stat" style={{ padding: "16px 12px", textAlign: "left", borderRight: `1px solid ${S.border}` }}>
+      <div className="a-stat-n" style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-.02em", fontVariantNumeric: "tabular-nums", color: S.ink }}>
         {v.toLocaleString()}
         {unit && <span style={{ color: S.accent2, fontSize: 14, marginLeft: 3, fontFamily: "monospace" }}>{unit}</span>}
       </div>
-      <div style={{ marginTop: 2, fontFamily: "monospace", fontSize: 10, letterSpacing: ".12em", textTransform: "uppercase", color: S.dim }}>{label}</div>
+      <div className="a-stat-l" style={{ marginTop: 2, fontFamily: "monospace", fontSize: 10, letterSpacing: ".12em", textTransform: "uppercase", color: S.dim }}>{label}</div>
     </div>
   );
 }
@@ -640,15 +644,15 @@ function EntryRow({ entry, isLast, isDark, onOpen }: {
         {!isLast && (
           <div style={{ position: "absolute", top: 0, bottom: -22, left: "50%", width: 2, background: `linear-gradient(180deg,${S.border2} 0%,${S.border2} 85%,transparent 100%)`, transform: "translateX(-50%)", zIndex: 0 }} />
         )}
-        <div style={{ fontFamily: "monospace", fontSize: 11, color: S.dim, textAlign: "center", lineHeight: 1.3, position: "relative", zIndex: 1 }}>
+        <div className="a-rail-date" style={{ fontFamily: "monospace", fontSize: 11, color: S.dim, textAlign: "center", lineHeight: 1.3, position: "relative", zIndex: 1 }}>
           {entry.date || " "}
           <b style={{ display: "block", color: S.ink, fontSize: 15, fontWeight: 600 }}>{entry.year}</b>
         </div>
-        <div className={entry.milestone ? "astro-milestone-node" : undefined}
+        <div className={`a-rail-dot${entry.milestone ? " astro-milestone-node" : ""}`}
           style={{ width: 14, height: 14, borderRadius: "50%", marginTop: 9, position: "relative", zIndex: 1,
             background: entry.milestone ? S.gold : S.surface,
             border: `2px solid ${entry.milestone ? S.gold : S.border2}`,
-            ...(entry.milestone ? { boxShadow: `0 0 0 4px ${S.gold}33,0 0 14px ${S.gold}` } : {}) }} />
+            ...(entry.milestone ? { boxShadow: `0 0 0 4px rgb(var(--neon-amber) / 0.2),0 0 14px ${S.gold}` } : {}) }} />
       </div>
       {/* Card */}
       <EntryCard entry={entry} isDark={isDark} onOpen={onOpen} />
@@ -682,21 +686,26 @@ function EntryCard({ entry, isDark, onOpen }: {
         transition: "all .16s",
       } as React.CSSProperties}>
       {entry.img && (
-        <div style={{ float: "right", width: 78, height: 78, borderRadius: 10, margin: "0 0 4px 16px", background: `radial-gradient(circle at 35% 30%,${cc(h, 60, 0.5)},${cc(h, 22, 0.35)})`, border: `1px solid ${S.border}`, display: "grid", placeItems: "center", color: cc(h, 78), fontSize: 26 }}>
+        <div className="a-card-thumb" style={{ float: "right", width: 78, height: 78, borderRadius: 10, margin: "0 0 4px 16px", background: `radial-gradient(circle at 35% 30%,${cc(h, 60, 0.5)},${cc(h, 22, 0.35)})`, border: `1px solid ${S.border}`, display: "grid", placeItems: "center", color: cc(h, 78), fontSize: 26 }}>
           {c.glyph}
         </div>
       )}
+      {/* Phone: the date sits in the card, since the side rail is only a thin line there */}
+      <div className="a-card-date">
+        <b>{entry.date ? `${entry.date}, ` : ""}{entry.year}</b>
+        <span> · {entry.source}</span>
+      </div>
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 9, flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "monospace", fontSize: 10, letterSpacing: ".08em", textTransform: "uppercase", padding: "4px 9px", borderRadius: 999, color: chipColor, background: chipBg, border: `1px solid ${chipBord}` }}>
           {c.glyph} {c.label}
         </span>
         {entry.milestone && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "monospace", fontSize: 10, letterSpacing: ".1em", textTransform: "uppercase", padding: "4px 9px", borderRadius: 999, color: S.gold, background: `${S.gold}22`, border: `1px solid ${S.gold}5a` }}>★ Milestone</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "monospace", fontSize: 10, letterSpacing: ".1em", textTransform: "uppercase", padding: "4px 9px", borderRadius: 999, color: S.gold, background: "rgb(var(--neon-amber) / 0.13)", border: "1px solid rgb(var(--neon-amber) / 0.38)" }}>★ Milestone</span>
         )}
-        <span style={{ marginLeft: "auto", fontFamily: "monospace", fontSize: 11, color: S.dim }}>{entry.source}</span>
+        <span className="a-card-src" style={{ marginLeft: "auto", fontFamily: "monospace", fontSize: 11, color: S.dim }}>{entry.source}</span>
       </div>
       <h3 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 600, letterSpacing: "-.01em", lineHeight: 1.25, color: S.ink }}>{entry.title}</h3>
-      <p style={{ margin: 0, fontSize: 14, color: S.muted, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }}>{entry.summary}</p>
+      <p className="a-card-sum" style={{ margin: 0, fontSize: 14, color: S.muted, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }}>{entry.summary}</p>
       <div style={{ marginTop: 11, fontFamily: "monospace", fontSize: 11, letterSpacing: ".08em", textTransform: "uppercase", color: S.accent, display: "inline-flex", alignItems: "center", gap: 6 }}>
         Read more
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ transform: hov ? "translateX(3px)" : "none", transition: "transform .18s" }}>
@@ -726,17 +735,17 @@ function DetailPanel({ entry, idx, total, filtered, onClose, onPrev, onNext, onC
         <div style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 100% at 80% 0%,${cc(h, 50, 0.28)},transparent 60%)` }} />
         <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 9, marginBottom: 16, flexWrap: "wrap" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "monospace", fontSize: 10, letterSpacing: ".08em", textTransform: "uppercase", padding: "4px 9px", borderRadius: 999, color: chipColor, background: chipBg, border: `1px solid ${chipBord}` }}>{c.glyph} {c.label}</span>
-          {entry.milestone && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "monospace", fontSize: 10, letterSpacing: ".1em", textTransform: "uppercase", padding: "4px 9px", borderRadius: 999, color: S.gold, background: `${S.gold}22`, border: `1px solid ${S.gold}5a` }}>★ Milestone</span>}
-          <button onClick={onClose} style={{ marginLeft: "auto", width: 34, height: 34, borderRadius: 9, border: `1px solid ${S.border2}`, background: S.surface2, color: S.muted, cursor: "pointer", display: "grid", placeItems: "center", fontSize: 14 }}>✕</button>
+          {entry.milestone && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "monospace", fontSize: 10, letterSpacing: ".1em", textTransform: "uppercase", padding: "4px 9px", borderRadius: 999, color: S.gold, background: "rgb(var(--neon-amber) / 0.13)", border: "1px solid rgb(var(--neon-amber) / 0.38)" }}>★ Milestone</span>}
+          <button onClick={onClose} aria-label="Close" style={{ marginLeft: "auto", width: 34, height: 34, borderRadius: 9, border: `1px solid ${S.border2}`, background: S.surface2, color: S.muted, cursor: "pointer", display: "grid", placeItems: "center", fontSize: 14 }}>✕</button>
         </div>
-        <div style={{ position: "relative", fontSize: 60, fontWeight: 700, letterSpacing: "-.04em", lineHeight: 1, fontVariantNumeric: "tabular-nums", color: S.ink }}>{entry.year}</div>
+        <div className="a-detail-year" style={{ position: "relative", fontSize: 60, fontWeight: 700, letterSpacing: "-.04em", lineHeight: 1, fontVariantNumeric: "tabular-nums", color: S.ink }}>{entry.year}</div>
         <div style={{ position: "relative", fontFamily: "monospace", fontSize: 12, color: S.muted, letterSpacing: ".1em", textTransform: "uppercase", marginTop: 8 }}>
           {entry.date ? `${entry.date} · ` : ""}{eraOf(entry.year)}
         </div>
       </div>
       <div style={{ padding: "26px 28px", overflowY: "auto", flex: 1 }}>
         {entry.img && (
-          <div style={{ width: "100%", aspectRatio: "16/9", borderRadius: 12, marginBottom: 20, background: `radial-gradient(circle at 30% 25%,${cc(h, 55, 0.55)},${cc(h, 18, 0.4)})`, border: `1px solid ${S.border}`, display: "grid", placeItems: "center", position: "relative", overflow: "hidden" }}>
+          <div className="a-detail-art" style={{ width: "100%", aspectRatio: "16/9", borderRadius: 12, marginBottom: 20, background: `radial-gradient(circle at 30% 25%,${cc(h, 55, 0.55)},${cc(h, 18, 0.4)})`, border: `1px solid ${S.border}`, display: "grid", placeItems: "center", position: "relative", overflow: "hidden" }}>
             <span style={{ fontSize: 64, opacity: .85 }}>{c.glyph}</span>
             <span style={{ position: "absolute", bottom: 10, left: 12, fontFamily: "monospace", fontSize: 10, letterSpacing: ".1em", textTransform: "uppercase", color: S.muted, background: "rgba(0,0,0,.4)", padding: "4px 8px", borderRadius: 6 }}>{entry.source}</span>
           </div>

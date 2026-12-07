@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import NoImage from "./NoImage";
 import { useEffect, useMemo, useState } from "react";
 import type { Article } from "@/lib/types";
 import type { Topic } from "@/lib/editorial";
@@ -97,7 +98,7 @@ export default function LatestNews({ articles, headerExtra }: { articles: Articl
 
   return (
     <div className="container mx-auto px-5 max-w-6xl">
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex items-center gap-3 mb-4 sm:mb-6">
         <span className="section-title">// Latest News</span>
         <span className="h-px flex-1 bg-gradient-to-r from-neon-cyan/40 to-transparent" />
         {headerExtra}
@@ -108,7 +109,7 @@ export default function LatestNews({ articles, headerExtra }: { articles: Articl
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-8 -mx-1 px-1 overflow-x-auto">
+      <div className="swipe-row -mx-5 mb-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:mb-8 sm:flex-wrap sm:px-0">
         {available.map((f) => {
           const isActive = active === f.key;
           const color =
@@ -127,7 +128,7 @@ export default function LatestNews({ articles, headerExtra }: { articles: Articl
                   })
                 );
               }}
-              className="chip"
+              className="chip shrink-0 whitespace-nowrap"
               style={
                 isActive
                   ? {
@@ -148,7 +149,7 @@ export default function LatestNews({ articles, headerExtra }: { articles: Articl
       {filtered.length === 0 ? (
         <EmptyState query={query} />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-3.5 sm:space-y-6">
           {/* Featured card */}
           {featured && (
             <FeaturedCard article={featured} query={query} matchId={query.trim() ? 0 : undefined} />
@@ -156,7 +157,7 @@ export default function LatestNews({ articles, headerExtra }: { articles: Articl
 
           {/* Medium cards */}
           {medium.length > 0 && (
-            <div className="grid md:grid-cols-2 gap-5">
+            <div className="grid md:grid-cols-2 gap-3.5 sm:gap-5">
               {medium.map((a, i) => (
                 <MediumCard
                   key={(a.url || a.title) + i}
@@ -170,7 +171,7 @@ export default function LatestNews({ articles, headerExtra }: { articles: Articl
 
           {/* Standard cards */}
           {standardVisible.length > 0 && (
-            <motion.div layout className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-1">
+            <motion.div layout className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5 sm:pt-1">
               <AnimatePresence mode="popLayout">
                 {standardVisible.map((a, idx) => (
                   <StandardCard
@@ -255,21 +256,16 @@ function FeaturedCard({
       tabIndex={0}
       onClick={() => openArticle(article)}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") openArticle(article); }}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className={`card group grid gap-0 overflow-hidden hover:-translate-y-0.5 cursor-pointer select-none ${hasUrl ? "md:grid-cols-2" : ""}`}
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className={`card group grid gap-0 overflow-hidden hover:-translate-y-0.5 cursor-pointer select-none md:grid-cols-2`}
     >
-      {hasUrl && (
-        <div className="relative aspect-[16/10] md:aspect-auto md:h-full overflow-hidden">
-          <div
-            aria-hidden
-            className="absolute inset-0 flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, #060b18 0%, #0d1a2e 45%, #130d24 100%)" }}
-          >
-            <span className="text-3xl opacity-20 select-none">🌌</span>
-          </div>
-          {!imgError && (
+      {(
+        <div className="relative aspect-[16/10] md:aspect-auto md:h-full md:min-h-[240px] overflow-hidden">
+          <NoImage />
+          {hasUrl && !imgError && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
  referrerPolicy="no-referrer"
@@ -283,7 +279,7 @@ function FeaturedCard({
           )}
         </div>
       )}
-      <div className="p-6 sm:p-8 flex flex-col">
+      <div className="p-5 sm:p-8 flex flex-col">
         <div className="flex items-center gap-2 flex-wrap mb-3">
           <CategoryBadge category={article.topic ?? article.category} />
           {article.source && (
@@ -295,10 +291,10 @@ function FeaturedCard({
         <h3 className="font-display text-xl sm:text-2xl font-semibold leading-snug text-ink group-hover:text-neon-cyan transition-colors">
           <Highlight text={article.title || article.aiSummary.slice(0, 90)} query={query} />
         </h3>
-        <p className="mt-3 text-sm text-ink-muted leading-relaxed line-clamp-4 flex-1">
+        <p className="mt-2.5 sm:mt-3 text-sm text-ink-muted leading-relaxed line-clamp-3 sm:line-clamp-4 flex-1">
           <Highlight text={article.aiSummary} query={query} />
         </p>
-        <div className="mt-5 pt-4 border-t border-bg-border flex items-center justify-between text-xs text-ink-dim">
+        <div className="mt-4 pt-3 sm:mt-5 sm:pt-4 border-t border-bg-border flex items-center justify-between text-xs text-ink-dim">
           <span className="font-mono">{relativeTime(article.publishedAt || article.timestamp)}</span>
           <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
             {article.url && (
@@ -345,19 +341,16 @@ function MediumCard({
       tabIndex={0}
       onClick={() => openArticle(article)}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") openArticle(article); }}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="card group flex flex-col md:flex-row gap-0 overflow-hidden hover:-translate-y-0.5 cursor-pointer select-none"
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className="card group flex flex-row gap-3 p-3 md:gap-0 md:p-0 overflow-hidden hover:-translate-y-0.5 cursor-pointer select-none"
     >
-      {hasUrl && (
-        <div className="relative md:w-44 shrink-0 aspect-[16/10] md:aspect-auto md:h-auto overflow-hidden">
-          <div
-            aria-hidden
-            className="absolute inset-0 flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, #060b18 0%, #0d1a2e 45%, #130d24 100%)" }}
-          />
-          {!imgError && (
+      {(
+        <div className="relative w-[104px] min-h-[92px] shrink-0 self-stretch overflow-hidden rounded-xl md:w-44 md:rounded-none">
+          <NoImage />
+          {hasUrl && !imgError && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
  referrerPolicy="no-referrer"
@@ -371,17 +364,17 @@ function MediumCard({
           )}
         </div>
       )}
-      <div className="p-5 flex-1 flex flex-col">
-        <div className="flex items-center gap-2 flex-wrap mb-2">
+      <div className="min-w-0 flex-1 flex flex-col md:p-5">
+        <div className="flex items-center gap-2 flex-wrap mb-1.5 md:mb-2">
           <CategoryBadge category={article.topic ?? article.category} />
         </div>
-        <h3 className="font-display text-base font-semibold leading-snug text-ink group-hover:text-neon-cyan transition-colors line-clamp-3">
+        <h3 className="font-display text-[15px] sm:text-base font-semibold leading-snug text-ink group-hover:text-neon-cyan transition-colors line-clamp-3">
           <Highlight text={article.title || article.aiSummary.slice(0, 90)} query={query} />
         </h3>
-        <p className="mt-2 text-sm text-ink-muted leading-relaxed line-clamp-2 flex-1">
+        <p className="max-md:hidden mt-2 text-sm text-ink-muted leading-relaxed line-clamp-2 flex-1">
           <Highlight text={article.aiSummary} query={query} />
         </p>
-        <div className="mt-3 pt-2 flex items-center justify-between text-[11px] font-mono text-ink-dim">
+        <div className="mt-auto pt-2 md:mt-3 flex items-center justify-between text-[11px] font-mono text-ink-dim">
           <span>{relativeTime(article.publishedAt || article.timestamp)}</span>
           <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
             {article.url && (
@@ -429,20 +422,17 @@ function StandardCard({
       tabIndex={0}
       onClick={() => openArticle(article)}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") openArticle(article); }}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
       exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ duration: 0.4, delay }}
-      className="card p-5 group hover:-translate-y-0.5 flex flex-col cursor-pointer select-none"
+      transition={{ duration: 0.5, delay: Math.min(delay, 0.12), ease: [0.22, 1, 0.36, 1] }}
+      className="card p-3 sm:p-5 group hover:-translate-y-0.5 flex flex-row gap-3 sm:flex-col sm:gap-0 cursor-pointer select-none"
     >
-      {article.imageUrl && (
-        <div className="relative aspect-video -m-5 mb-4 overflow-hidden rounded-t-[14px]">
-          <div
-            aria-hidden
-            className="absolute inset-0"
-            style={{ background: "linear-gradient(135deg, #060b18 0%, #0d1a2e 45%, #130d24 100%)" }}
-          />
-          {!imgError && (
+      {(
+        <div className="relative w-[104px] min-h-[92px] shrink-0 self-stretch overflow-hidden rounded-xl sm:w-auto sm:min-h-0 sm:self-auto sm:aspect-video sm:-m-5 sm:mb-4 sm:rounded-none sm:rounded-t-[14px]">
+          <NoImage />
+          {article.imageUrl && !imgError && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
  referrerPolicy="no-referrer"
@@ -456,16 +446,17 @@ function StandardCard({
           )}
         </div>
       )}
-      <div className="flex items-center gap-2 mb-2.5 flex-wrap">
+      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex items-center gap-2 mb-1.5 sm:mb-2.5 flex-wrap">
         <CategoryBadge category={article.topic ?? article.category} />
       </div>
-      <h3 className="font-display text-base font-semibold leading-snug text-ink group-hover:text-neon-cyan transition-colors line-clamp-3">
+      <h3 className="font-display text-[15px] sm:text-base font-semibold leading-snug text-ink group-hover:text-neon-cyan transition-colors line-clamp-3">
         <Highlight text={article.title || article.aiSummary.slice(0, 90)} query={query} />
       </h3>
-      <p className="mt-2 text-sm text-ink-muted leading-relaxed line-clamp-3 flex-1">
+      <p className="max-sm:hidden mt-2 text-sm text-ink-muted leading-relaxed line-clamp-3 flex-1">
         <Highlight text={article.aiSummary} query={query} />
       </p>
-      <div className="mt-3 pt-3 border-t border-bg-border flex items-center justify-between text-[11px] font-mono text-ink-dim">
+      <div className="mt-auto pt-2 sm:mt-3 sm:pt-3 sm:border-t border-bg-border flex items-center justify-between text-[11px] font-mono text-ink-dim">
         <span>{relativeTime(article.publishedAt || article.timestamp)}</span>
         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
           {article.url && (
@@ -483,6 +474,7 @@ function StandardCard({
             </a>
           )}
         </div>
+      </div>
       </div>
     </motion.div>
   );

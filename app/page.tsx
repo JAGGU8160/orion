@@ -81,13 +81,13 @@ export default async function Home() {
 
       {/* 3: NASA Astronomy Picture of the Day */}
       {data.apod && (
-        <section id="apod" className="py-10 md:py-14">
+        <section id="apod" className="py-8 md:py-14">
           <ApodSection apod={data.apod} />
         </section>
       )}
 
       {/* 5: Latest astronomy news */}
-      <section id="feed" className="py-10 md:py-14">
+      <section id="feed" className="py-8 md:py-14">
         <LiveLatestNews fallback={data.all} />
       </section>
 

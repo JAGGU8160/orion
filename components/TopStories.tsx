@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import NoImage from "./NoImage";
 import { useState } from "react";
 import type { Article } from "@/lib/types";
 import { relativeTime } from "@/lib/insights";
@@ -19,10 +20,10 @@ export default function TopStories({ stories }: { stories: Article[] }) {
   const [featured, ...rest] = stories;
 
   return (
-    <div className="relative z-10 py-10 md:py-14">
+    <div className="relative z-10 py-8 md:py-14">
       <div className="container mx-auto px-5 max-w-6xl">
         {/* Section header */}
-        <div className="flex items-baseline gap-3 mb-8">
+        <div className="flex items-baseline gap-3 mb-5 md:mb-8">
           <span className="section-title">// Top Stories</span>
           <span className="h-px flex-1 bg-gradient-to-r from-neon-cyan/40 to-transparent" />
           <span className="hidden sm:inline text-[10px] font-mono uppercase tracking-[0.2em] text-ink-dim">
@@ -35,9 +36,11 @@ export default function TopStories({ stories }: { stories: Article[] }) {
 
         {/* Support cards — 2×2 on tablet, 4-col on desktop */}
         {rest.length > 0 && (
-          <div className="mt-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
+          <div className="swipe-row mt-4 -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-3 sm:mx-0 sm:mt-5 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 lg:gap-5">
             {rest.map((s, i) => (
-              <SupportCard key={s.url || i} story={s} rank={i + 2} delay={i * 0.08} />
+              <div key={s.url || i} className="flex w-[70vw] max-w-[270px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <SupportCard story={s} rank={i + 2} delay={i * 0.08} />
+              </div>
             ))}
           </div>
         )}
@@ -70,23 +73,15 @@ function FeaturedCard({ story }: { story: Article }) {
       whileHover={{ y: -2 }}
       className="card group overflow-hidden cursor-pointer select-none"
     >
-      <div className={`grid ${hasUrl ? "md:grid-cols-[1fr_44%]" : ""} min-h-[260px] md:min-h-[320px]`}>
+      <div className="grid md:grid-cols-[1fr_44%] md:min-h-[320px]">
 
         {/* Image column — always render when URL exists; placeholder shows if img fails */}
-        {hasUrl && (
+        {(
           <div className="relative overflow-hidden aspect-[16/10] md:aspect-auto">
-            {/* Space-gradient placeholder always visible behind the image */}
-            <div
-              aria-hidden
-              className="absolute inset-0 flex items-center justify-center"
-              style={{
-                background: "linear-gradient(135deg, #060b18 0%, #0d1a2e 45%, #130d24 100%)"
-              }}
-            >
-              <span className="text-5xl opacity-20 select-none">🌌</span>
-            </div>
+            {/* Night-sky placeholder always sits behind the image */}
+            <NoImage />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {!imgError && (
+            {hasUrl && !imgError && (
               <img
  referrerPolicy="no-referrer"
                 src={story.imageUrl}
@@ -112,16 +107,8 @@ function FeaturedCard({ story }: { story: Article }) {
         )}
 
         {/* Content */}
-        <div className="p-6 sm:p-8 flex flex-col justify-between">
+        <div className="p-5 sm:p-8 flex flex-col justify-between">
           <div>
-            {!hasUrl && (
-              <span
-                className="w-10 h-10 rounded-full flex items-center justify-center font-mono text-sm font-bold mb-4"
-                style={{ background: "rgb(var(--bg-border))", color: "rgb(var(--ink))" }}
-              >
-                1
-              </span>
-            )}
             <div className="flex items-center gap-2 flex-wrap mb-4">
               <span
                 className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide border"
@@ -140,14 +127,14 @@ function FeaturedCard({ story }: { story: Article }) {
                 </span>
               )}
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold leading-tight text-ink group-hover:text-neon-cyan transition-colors line-clamp-3">
+            <h2 className="font-display text-[21px] sm:text-3xl font-bold leading-tight text-ink group-hover:text-neon-cyan transition-colors line-clamp-3">
               {story.title}
             </h2>
-            <p className="mt-3 text-sm sm:text-base text-ink-muted leading-relaxed line-clamp-4">
+            <p className="mt-3 text-sm sm:text-base text-ink-muted leading-relaxed line-clamp-3 sm:line-clamp-4">
               {story.aiSummary}
             </p>
           </div>
-          <div className="mt-6 pt-4 border-t border-bg-border flex items-center justify-between text-[11px] font-mono text-ink-dim">
+          <div className="mt-4 pt-3 sm:mt-6 sm:pt-4 border-t border-bg-border flex items-center justify-between text-[11px] font-mono text-ink-dim">
             <div className="flex items-center gap-3">
               <ExcitementPill score={story.excitementScore ?? 5} />
               <span>{story.readingTime ?? 1} min read</span>
@@ -217,19 +204,13 @@ function SupportCard({
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
       whileHover={{ y: -2 }}
-      className="card group overflow-hidden flex flex-col cursor-pointer select-none"
+      className="card group overflow-hidden flex w-full flex-col cursor-pointer select-none"
     >
       {/* Image — always render when URL exists; placeholder shows if img fails */}
-      {hasUrl && (
+      {(
         <div className="relative aspect-[16/9] overflow-hidden">
-          <div
-            aria-hidden
-            className="absolute inset-0 flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, #060b18 0%, #0d1a2e 45%, #130d24 100%)" }}
-          >
-            <span className="text-3xl opacity-20 select-none">🌌</span>
-          </div>
-          {!imgError && (
+          <NoImage />
+          {hasUrl && !imgError && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
  referrerPolicy="no-referrer"
@@ -257,14 +238,6 @@ function SupportCard({
 
       {/* Content */}
       <div className="p-4 flex-1 flex flex-col">
-        {!hasUrl && (
-          <span
-            className="w-6 h-6 rounded-full flex items-center justify-center font-mono text-[11px] font-bold mb-2.5 shrink-0"
-            style={{ background: "rgb(var(--bg-border))", color: "rgb(var(--ink))" }}
-          >
-            {rank}
-          </span>
-        )}
         <div className="flex items-center gap-1.5 mb-2.5">
           <span
             className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide border"

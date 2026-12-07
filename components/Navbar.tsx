@@ -10,17 +10,31 @@ import ThemeToggle from "./ThemeToggle";
 const PAGE_LINKS = [
   { href: "/",         label: "Home"      },
   { href: "/timeline", label: "Timeline"  },
-  { href: "/blog",     label: "Sky Guide" },
-  { href: "/about",    label: "About"     },
 ];
+
+// Icons for the phone dock (24px grid, stroke follows the text colour)
+const DOCK_ICON: Record<string, JSX.Element> = {
+  "/": <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />,
+  "/timeline": <><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></>,
+};
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  // The phone dock tucks away while reading down the page and returns on the way up
+  const [dockHidden, setDockHidden] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [activePath, setActivePath] = useState("/");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 8);
+      const nearEnd = y + window.innerHeight > document.documentElement.scrollHeight - 140;
+      if (y < 240 || y < last - 6 || nearEnd) setDockHidden(false);
+      else if (y > last + 6) setDockHidden(true);
+      last = y;
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -32,6 +46,7 @@ export default function Navbar() {
   }, []);
 
   return (
+    <>
     <motion.header
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
@@ -65,7 +80,7 @@ export default function Navbar() {
       />
 
       <div className="container mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center h-[68px] gap-4 lg:gap-6">
+        <div className="flex items-center h-[60px] sm:h-[68px] gap-3 lg:gap-6">
 
           {/* LEFT — brand */}
           <Link
@@ -76,11 +91,11 @@ export default function Navbar() {
             <div className="relative w-9 h-9 text-neon-cyan group-hover:scale-105 transition-transform duration-300">
               <OrionMark className="w-full h-full" />
             </div>
-            <div className="hidden sm:flex flex-col items-start leading-tight">
+            <div className="flex flex-col items-start leading-tight">
               <span
                 style={{
                   fontFamily: "'Orbitron', sans-serif",
-                  fontSize: 15,
+                  fontSize: "clamp(12.5px, 3.6vw, 15px)",
                   fontWeight: 800,
                   letterSpacing: "0.08em",
                   background:
@@ -93,7 +108,7 @@ export default function Navbar() {
               >
                 PROJECT ORION
               </span>
-              <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink-muted -mt-0.5">
+              <span className="hidden sm:block text-[10px] font-mono uppercase tracking-[0.18em] text-ink-muted -mt-0.5">
                 Explore the universe daily
               </span>
             </div>
@@ -169,5 +184,45 @@ export default function Navbar() {
         </div>
       </div>
     </motion.header>
+
+    {/* Phone and tablet: the page links live in a floating dock within thumb reach */}
+    <motion.nav
+      aria-label="Primary"
+      initial={{ y: 80, opacity: 0 }}
+      animate={{ y: dockHidden ? 96 : 0, opacity: 1 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className="mobile-dock fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 lg:hidden"
+    >
+      <ul className="mobile-dock-bar flex w-full max-w-[250px] items-stretch justify-between rounded-2xl p-1.5">
+        {PAGE_LINKS.map((link) => {
+          const isActive = link.href === "/" ? activePath === "/" : activePath.startsWith(link.href);
+          return (
+            <li key={link.href} className="flex-1">
+              <Link
+                href={link.href}
+                aria-current={isActive ? "page" : undefined}
+                className="relative flex flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[10.5px] font-semibold transition-colors"
+                style={{ color: isActive ? "rgb(var(--neon-cyan))" : "rgb(var(--ink-muted))" }}
+              >
+                {isActive && (
+                  <motion.span
+                    aria-hidden
+                    layoutId="dock-active"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-xl"
+                    style={{ background: "rgb(var(--neon-cyan) / 0.12)" }}
+                  />
+                )}
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="relative" aria-hidden>
+                  {DOCK_ICON[link.href]}
+                </svg>
+                <span className="relative">{link.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </motion.nav>
+    </>
   );
 }

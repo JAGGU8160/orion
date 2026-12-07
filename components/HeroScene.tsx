@@ -41,6 +41,13 @@ export function HeroSky({ className = "absolute inset-0" }: { className?: string
         <div className="hero-nebula absolute right-[2%] top-[18%] h-[52%] w-[40%] rounded-full" style={{ background: "radial-gradient(closest-side, rgba(236,72,153,.16), rgba(236,72,153,0))", animationDelay: "-12s" }} />
       </div>
 
+      {/* a shooting star now and then (night) */}
+      <div className="hero-night absolute inset-0">
+        <span className="hero-meteor" style={{ top: "12%", left: "58%", animationDelay: "3s" }} />
+        <span className="hero-meteor" style={{ top: "26%", left: "92%", animationDelay: "11s", animationDuration: "17s" }} />
+        <span className="hero-meteor" style={{ top: "6%", left: "30%", animationDelay: "19s", animationDuration: "23s" }} />
+      </div>
+
       {/* drifting clouds (day) */}
       <div className="hero-day absolute inset-0">
         {[
@@ -77,7 +84,7 @@ export function HeroLand({ className = "absolute inset-0" }: { className?: strin
       {/* Below md the picture stops 165px short of the bottom and plain hillside carries the
           headline, so the text never covers the children. */}
       <div className="hero-land absolute inset-x-0 bottom-0 h-[166px] md:hidden" style={{ background: "var(--hero-ground)" }} />
-      <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 top-0 bottom-[165px] h-[calc(100%-165px)] w-full md:bottom-0 md:h-full">
+      <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 top-0 bottom-[165px] h-[calc(100%-165px)] w-full translate-y-[38px] md:translate-y-0 md:bottom-0 md:h-full">
         <path className="hero-land" style={{ fill: "var(--hero-hill-far)" }} d="M0 400 C150 360 300 380 450 395 S750 350 900 385 S1100 370 1200 390 L1200 600 L0 600Z" />
         <path className="hero-land" style={{ fill: "var(--hero-hill-mid)" }} d="M0 432 C200 402 350 442 560 426 S900 402 1200 442 L1200 600 L0 600Z" />
         <g className="hero-land" style={{ fill: "var(--hero-hill-mid)" }}>
@@ -171,6 +178,17 @@ export function LiveSky({ moon, className = "" }: { moon: MoonPhase; className?:
       }
     }
   }
+  // A thin Moon close to the Sun is lost in daylight: do not draw what nobody can see
+  const sunUp = bodies.some((b) => b.name === "Sun" && b.altitude > 0);
+  const moonLost = sunUp && moon.illumination < 12;
+  // Planet labels sit to the right of the dot; flip or drop them when they would collide or clip
+  const planets = bodies.filter((b) => b.name !== "Sun" && b.name !== "Moon");
+  const labelSide = new Map<string, "right" | "left" | "below">();
+  planets.forEach((p, i) => {
+    const x = xPct(p.azimuth), y = yPct(Math.max(p.altitude, 0));
+    const clash = planets.slice(0, i).some((q) => Math.abs(xPct(q.azimuth) - x) < 22 && Math.abs(yPct(Math.max(q.altitude, 0)) - y) < 14);
+    labelSide.set(p.name, clash ? "below" : x > 76 ? "left" : "right");
+  });
   const up = bodies.filter((b) => b.name !== "Sun").map((b) => `${b.name} ${Math.round(b.altitude)} degrees`);
 
   return (
@@ -205,7 +223,7 @@ export function LiveSky({ moon, className = "" }: { moon: MoonPhase; className?:
         ))}
       </div>
 
-      {bodies.map((p) => {
+      {bodies.filter((p) => !(p.name === "Moon" && moonLost)).map((p) => {
         const x = xPct(p.azimuth), y = yPct(Math.max(p.altitude, 0));
         const below = y < 26;
         const align = x < 16 ? "left" : x > 84 ? "right" : "center";
@@ -229,7 +247,15 @@ export function LiveSky({ moon, className = "" }: { moon: MoonPhase; className?:
               <span className="hero-planet block rounded-full" style={{ width: PLANET_SIZE[p.name], height: PLANET_SIZE[p.name], background: PLANET_COLOR[p.name], color: PLANET_COLOR[p.name] }} />
             )}
             {p.name !== "Sun" && p.name !== "Moon" && (
-              <span className="hero-body-label absolute left-full top-1/2 -ml-1 -translate-y-1/2 whitespace-nowrap text-[10.5px] font-semibold">{p.name}</span>
+              <span
+                className={`hero-body-label absolute whitespace-nowrap text-[10.5px] font-semibold ${
+                  labelSide.get(p.name) === "below" ? "left-1/2 top-full -mt-1.5 -translate-x-1/2"
+                  : labelSide.get(p.name) === "left" ? "right-full top-1/2 -mr-1 -translate-y-1/2"
+                  : "left-full top-1/2 -ml-1 -translate-y-1/2"
+                }`}
+              >
+                {p.name}
+              </span>
             )}
             <Tooltip p={p} below={below} align={align} />
           </button>

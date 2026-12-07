@@ -30,10 +30,13 @@ export const metadata: Metadata = {
     googleBot: { index: true, follow: true, "max-image-preview": "large" },
   },
   alternates: { canonical: SITE_URL },
+  // The Project Orion logo: dark artwork on light browser tabs, white artwork on dark ones
   icons: {
-    icon: "/favicon.png",
-    shortcut: "/favicon.png",
-    apple: "/favicon.png",
+    icon: [
+      { url: "/blacklogo.png", type: "image/png", media: "(prefers-color-scheme: light)" },
+      { url: "/whitelogo.png", type: "image/png", media: "(prefers-color-scheme: dark)" },
+    ],
+    apple: "/apple-icon",
   },
   openGraph: {
     title: "Orion Space Digest — Astronomy News for Gujarat & Ahmedabad",

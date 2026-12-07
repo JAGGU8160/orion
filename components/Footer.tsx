@@ -31,7 +31,6 @@ export default function Footer({ lastUpdated = "", count = 0 }: { lastUpdated?: 
             <ul className="space-y-1.5 text-sm text-ink-muted">
               <li>{count} articles in this feed</li>
               <li>Excludes launches, business and industry news</li>
-              <li><a href="/astro-music" className="underline underline-offset-2 hover:text-ink">Astro Music for observing nights</a></li>
               {updated && <li className="font-mono text-xs text-ink-dim">Last: {updated} IST</li>}
             </ul>
           </div>

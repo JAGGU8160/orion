@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import type { Article } from "@/lib/types";
 import ImageLightbox from "./ImageLightbox";
 
@@ -17,13 +18,19 @@ export default function ApodSection({ apod }: { apod: Article | null }) {
 
   return (
     <div className="container mx-auto px-5 max-w-6xl">
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex items-center gap-3 mb-4 sm:mb-6">
         <span className="section-title">NASA Astronomy Picture of the Day</span>
         <span className="h-px flex-1 bg-gradient-to-r from-neon-cyan/40 to-transparent" />
       </div>
 
-      <article className="card overflow-hidden grid lg:grid-cols-5">
-        <div className="lg:col-span-3 relative bg-black min-h-[260px] sm:min-h-[380px] lg:min-h-[460px]">
+      <motion.article
+        initial={{ opacity: 0, y: 24 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-60px" }}
+        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+        className="card overflow-hidden grid lg:grid-cols-5"
+      >
+        <div className="lg:col-span-3 relative bg-black min-h-[230px] sm:min-h-[380px] lg:min-h-[460px]">
           {showImage ? (
             <button
               type="button"
@@ -47,11 +54,11 @@ export default function ApodSection({ apod }: { apod: Article | null }) {
           )}
         </div>
 
-        <div className="lg:col-span-2 p-6 sm:p-8 flex flex-col">
+        <div className="lg:col-span-2 p-5 sm:p-8 flex flex-col">
           {date && <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-ink-muted">{date}</div>}
-          <h3 className="mt-2 font-display text-2xl sm:text-3xl font-semibold leading-tight text-ink">{title}</h3>
-          <p className="mt-4 text-[15px] text-ink-muted leading-relaxed flex-1">{apod.aiSummary}</p>
-          <div className="mt-6 pt-4 border-t border-bg-border text-sm text-ink-muted">
+          <h3 className="mt-1.5 font-display text-xl sm:text-3xl font-semibold leading-tight text-ink">{title}</h3>
+          <p className="mt-2.5 sm:mt-4 text-[14px] sm:text-[15px] text-ink-muted leading-relaxed flex-1">{apod.aiSummary}</p>
+          <div className="mt-4 pt-3 sm:mt-6 sm:pt-4 border-t border-bg-border text-xs sm:text-sm text-ink-muted">
             Source:{" "}
             <a
               href="https://science.nasa.gov/apod/"
@@ -65,7 +72,7 @@ export default function ApodSection({ apod }: { apod: Article | null }) {
             . Image credit is given on the APOD page.
           </div>
         </div>
-      </article>
+      </motion.article>
 
       {showImage && <ImageLightbox src={apod.imageUrl} alt={title} open={open} onClose={() => setOpen(false)} />}
     </div>
